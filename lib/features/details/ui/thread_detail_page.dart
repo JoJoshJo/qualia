@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/layout.dart';
@@ -43,14 +42,14 @@ class ThreadDetailPage extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(
               'Started by ${thread.authorName} (admin)',
-              style: AppText.body(size: 13, color: AppColors.mist),
+              style: AppText.body(size: 13, color: context.colors.textSecondary),
             ),
           ],
         ),
         Text(thread.body, style: AppText.body(size: 15).copyWith(height: 1.55)),
         const SectionLabel('Replies'),
         if (posts.isEmpty)
-          Text('No replies yet in the mock data.', style: AppText.sub(size: 13))
+          Text('No replies yet in the mock data.', style: AppText.sub(context, size: 13))
         else
           for (final p in posts) _PostCard(post: p),
         ComingSoonNote(
@@ -83,7 +82,7 @@ class _PostCard extends StatelessWidget {
               Expanded(
                 child: Text(post.authorName, style: AppText.body(size: 14, weight: FontWeight.w500)),
               ),
-              Text(Format.relative(post.postedAt), style: AppText.sub()),
+              Text(Format.relative(post.postedAt), style: AppText.sub(context)),
             ],
           ),
           const SizedBox(height: 10),
@@ -91,9 +90,9 @@ class _PostCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.favorite_border_rounded, size: 16, color: AppColors.mist),
+              Icon(Icons.favorite_border_rounded, size: 16, color: context.colors.textSecondary),
               const SizedBox(width: 4),
-              Text('${post.likes}', style: AppText.sub()),
+              Text('${post.likes}', style: AppText.sub(context)),
             ],
           ),
         ],

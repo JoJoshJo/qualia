@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/layout.dart';
@@ -41,7 +40,7 @@ class EpisodeDetailPage extends ConsumerWidget {
               'Episode ${episode.number} · ${Format.shortDate(episode.publishedAt)} · '
               '${Format.duration(episode.durationSec)}',
               textAlign: TextAlign.center,
-              style: AppText.body(size: 12, color: AppColors.accent),
+              style: AppText.body(size: 12, color: context.colors.accent),
             ),
             const SizedBox(height: 8),
             Text(episode.title, textAlign: TextAlign.center, style: AppText.display(size: 28)),
@@ -55,7 +54,7 @@ class EpisodeDetailPage extends ConsumerWidget {
         ),
         Text(
           episode.description,
-          style: AppText.body(size: 15, color: AppColors.mist).copyWith(height: 1.55),
+          style: AppText.body(size: 15, color: context.colors.textSecondary).copyWith(height: 1.55),
         ),
         const ComingSoonNote('Downloads, resume and lock-screen controls come with the player.'),
       ],

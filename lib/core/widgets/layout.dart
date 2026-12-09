@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../motion/stagger.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'glass_bottom_nav.dart';
 import 'glass_card.dart';
@@ -89,17 +88,19 @@ class DetailScaffold extends StatelessWidget {
                         children: [
                           header!,
                           // Fade into the page (outside the Hero, so it doesn't fly).
-                          const IgnorePointer(
+                          // Top stays dark over the photo (back button contrast),
+                          // the bottom fades into the page colour of either mode.
+                          IgnorePointer(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    Color(0x661B2A41),
-                                    Color(0x001B2A41),
-                                    Color(0x001B2A41),
-                                    Color(0xF21B2A41),
+                                    const Color(0x661B2A41),
+                                    const Color(0x001B2A41),
+                                    context.colors.base.withValues(alpha: 0),
+                                    context.colors.base.withValues(alpha: 0.96),
                                   ],
                                   stops: [0, 0.25, 0.55, 1],
                                 ),
@@ -155,7 +156,7 @@ class SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Expanded(child: Text(text, style: AppText.sub(size: 13))),
+          Expanded(child: Text(text, style: AppText.sub(context, size: 13))),
           ?trailing,
         ],
       ),
@@ -176,7 +177,7 @@ class AsyncSlot<T> extends StatelessWidget {
     return switch (value) {
       AsyncData(:final value) => builder(value),
       AsyncError(:final error) => GlassCard(
-          child: Text('Couldn\'t load this: $error', style: AppText.sub()),
+          child: Text('Couldn\'t load this: $error', style: AppText.sub(context)),
         ),
       _ => GlassCard(padding: EdgeInsets.zero, child: SizedBox(height: height)),
     };
@@ -195,9 +196,9 @@ class ComingSoonNote extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          const Icon(Icons.auto_awesome, color: AppColors.accent, size: 20),
+          Icon(Icons.auto_awesome, color: context.colors.accent, size: 20),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: AppText.sub(size: 13))),
+          Expanded(child: Text(text, style: AppText.sub(context, size: 13))),
         ],
       ),
     );

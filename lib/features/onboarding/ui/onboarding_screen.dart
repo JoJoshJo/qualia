@@ -3,8 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/validators.dart';
 import '../../../core/widgets/glass_icon_button.dart';
@@ -90,7 +88,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Stay', style: AppText.body(color: AppColors.mist)),
+            child: Text('Stay', style: AppText.body(color: context.colors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -225,10 +223,10 @@ class _ProgressDots extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(4),
-                gradient: i <= step ? AppGradients.gold : null,
-                color: i <= step ? null : AppColors.mist.withValues(alpha: 0.25),
+                gradient: i <= step ? context.colors.gold : null,
+                color: i <= step ? null : context.colors.textSecondary.withValues(alpha: 0.25),
                 boxShadow: i == step
-                    ? const [BoxShadow(color: Color(0x66D9B26F), blurRadius: 10)]
+                    ? [BoxShadow(color: context.colors.goldShadow, blurRadius: 10)]
                     : null,
               ),
             ),

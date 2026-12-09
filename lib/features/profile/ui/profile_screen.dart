@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_bottom_nav.dart';
 import '../../../core/widgets/glass_card.dart';
@@ -9,6 +8,8 @@ import '../../../core/widgets/qualia_avatar.dart';
 import '../../../core/widgets/qualia_pill.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/data/session.dart';
+import '../../../core/theme/theme_mode_controller.dart';
+import 'pull_cord/pull_cord.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -25,12 +26,9 @@ class ProfileScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancel', style: AppText.body(color: AppColors.mist)),
+            child: Text('Cancel', style: AppText.body(color: context.colors.textSecondary)),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sign out'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
         ],
       ),
     );
@@ -53,83 +51,131 @@ class ProfileScreen extends ConsumerWidget {
       SignInMethod.email => 'email',
     };
 
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          24,
-          20,
-          GlassBottomNav.barHeight + GlassBottomNav.margin * 2 +
-              MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          Center(
-            child: QualiaAvatar(photo: profile.photo, name: profile.displayName, size: 104),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            profile.displayName,
-            textAlign: TextAlign.center,
-            style: AppText.display(size: 30),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '@${profile.username}',
-            textAlign: TextAlign.center,
-            style: AppText.body(size: 14, color: AppColors.mist),
-          ),
-          const SizedBox(height: 28),
-          Text('Interests', style: AppText.sub()),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 8,
+    final themeMode = ref.watch(themeModeProvider);
+
+    return Stack(
+      children: [
+        SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              24,
+              20,
+              GlassBottomNav.barHeight +
+                  GlassBottomNav.margin * 2 +
+                  MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
-              for (final interest in profile.interests) QualiaPill(label: interest, active: true),
+              Center(
+                child: QualiaAvatar(photo: profile.photo, name: profile.displayName, size: 104),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                profile.displayName,
+                textAlign: TextAlign.center,
+                style: AppText.display(size: 30),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '@${profile.username}',
+                textAlign: TextAlign.center,
+                style: AppText.body(size: 14, color: context.colors.textSecondary),
+              ),
+              const SizedBox(height: 28),
+              Text('Interests', style: AppText.sub(context)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 8,
+                children: [
+                  for (final interest in profile.interests)
+                    QualiaPill(label: interest, active: true),
+                ],
+              ),
+              const SizedBox(height: 28),
+              Text('Settings', style: AppText.sub(context)),
+              const SizedBox(height: 10),
+              GlassCard(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.contrast_rounded, color: context.colors.accent),
+                        const SizedBox(width: 12),
+                        Text('Appearance', style: AppText.body(weight: FontWeight.w500)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        for (final (mode, label) in const [
+                          (ThemeMode.system, 'System'),
+                          (ThemeMode.dark, 'Dark'),
+                          (ThemeMode.light, 'Light'),
+                        ]) ...[
+                          if (mode != ThemeMode.system) const SizedBox(width: 8),
+                          QualiaPill(
+                            label: label,
+                            active: themeMode == mode,
+                            onTap: () => ref.read(themeModeProvider.notifier).set(mode),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              Text('Account', style: AppText.sub(context)),
+              const SizedBox(height: 10),
+              GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    Icon(Icons.verified_user_outlined, color: context.colors.accent),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Signed in with $method',
+                            style: AppText.body(weight: FontWeight.w500),
+                          ),
+                          if (user.email != null) Text(user.email!, style: AppText.sub(context)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                onTap: () => _confirmSignOut(context, ref),
+                child: Row(
+                  children: [
+                    Icon(Icons.logout_rounded, color: context.colors.error),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Sign out',
+                        style: AppText.body(weight: FontWeight.w500, color: context.colors.error),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
+                  ],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 28),
-          Text('Account', style: AppText.sub()),
-          const SizedBox(height: 10),
-          GlassCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                const Icon(Icons.verified_user_outlined, color: AppColors.accent),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Signed in with $method', style: AppText.body(weight: FontWeight.w500)),
-                      if (user.email != null) Text(user.email!, style: AppText.sub()),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          GlassCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            onTap: () => _confirmSignOut(context, ref),
-            child: Row(
-              children: [
-                const Icon(Icons.logout_rounded, color: AppColors.error),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Sign out',
-                    style: AppText.body(weight: FontWeight.w500, color: AppColors.error),
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.mist),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+        // Light switch, top-right corner.
+        const Positioned.fill(child: PullCordLayer()),
+      ],
     );
   }
 }

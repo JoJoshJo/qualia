@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../motion/hero_cover.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
 import '../theme/app_theme.dart';
 
@@ -61,13 +62,13 @@ class PhotoCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (eyebrow != null) ...[
-                          Text(eyebrow!, style: AppText.sub()),
+                          Text(eyebrow!, style: AppText.body(size: 12, color: AppColors.onPhotoSecondary)),
                           const SizedBox(height: 2),
                         ],
-                        Text(title, style: AppText.display(size: 21)),
+                        Text(title, style: AppText.display(size: 21, color: AppColors.onPhoto)),
                         if (subtitle != null) ...[
                           const SizedBox(height: 2),
-                          Text(subtitle!, style: AppText.sub()),
+                          Text(subtitle!, style: AppText.body(size: 12, color: AppColors.onPhotoSecondary)),
                         ],
                       ],
                     ),
@@ -98,8 +99,8 @@ class GoldPlayIcon extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(gradient: AppGradients.gold, shape: BoxShape.circle),
-      child: Icon(Icons.play_arrow_rounded, color: const Color(0xFF1B2A41), size: size * 0.6),
+      decoration: BoxDecoration(gradient: context.colors.gold, shape: BoxShape.circle),
+      child: Icon(Icons.play_arrow_rounded, color: context.colors.onAccent, size: size * 0.6),
     );
   }
 }

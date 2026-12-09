@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/validators.dart';
 import '../../../core/widgets/glass_icon_button.dart';
@@ -90,7 +89,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                   _isSignUp
                       ? 'Sign up with your email to start exploring.'
                       : 'Log in with your email.',
-                  style: AppText.body(size: 13, color: AppColors.mist),
+                  style: AppText.body(size: 13, color: context.colors.textSecondary),
                 ),
                 const SizedBox(height: 28),
                 TextFormField(
@@ -112,7 +111,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                   decoration: InputDecoration(
                     labelText: 'Password',
                     helperText: _isSignUp ? 'At least ${Validators.passwordMin} characters' : null,
-                    helperStyle: AppText.sub(),
+                    helperStyle: AppText.sub(context),
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
                       tooltip: _obscure ? 'Show password' : 'Hide password',
@@ -165,7 +164,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                   children: [
                     Text(
                       _isSignUp ? 'Already a member?' : 'New to Qualia?',
-                      style: AppText.body(size: 12, color: AppColors.subtle),
+                      style: AppText.body(size: 12, color: context.colors.textSubtle),
                     ),
                     TextButton(
                       onPressed: _loading
@@ -174,7 +173,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                       child: Text(_isSignUp ? 'Log in' : 'Sign up', style: AppText.body(
                         size: 12,
                         weight: FontWeight.w500,
-                        color: AppColors.accent,
+                        color: context.colors.accent,
                       )),
                     ),
                   ],

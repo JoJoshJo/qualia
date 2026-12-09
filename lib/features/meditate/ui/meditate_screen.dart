@@ -7,8 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/gold_blob.dart';
 import '../../../core/widgets/layout.dart';
@@ -29,7 +27,7 @@ class MeditateScreen extends ConsumerWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Meditate', style: AppText.sub()),
+            Text('Meditate', style: AppText.sub(context)),
             const SizedBox(height: 4),
             Text('Breathe, listen,\nrest.', style: AppText.display()),
           ],
@@ -93,7 +91,7 @@ class _SeeAll extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           minimumSize: const Size(48, 32),
         ),
-        child: Text('See all', style: AppText.body(size: 13, color: AppColors.accent)),
+        child: Text('See all', style: AppText.body(size: 13, color: context.colors.accent)),
       );
 }
 
@@ -226,7 +224,7 @@ class _Bubble extends StatelessWidget {
       style: AppText.body(
         size: 13,
         weight: FontWeight.w500,
-        color: labelOnGold ? AppColors.base : AppColors.text,
+        color: labelOnGold ? context.colors.onAccent : context.colors.text,
       ).copyWith(height: 1.2),
     );
     return Semantics(
@@ -240,15 +238,15 @@ class _Bubble extends StatelessWidget {
             : DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: AppGradients.glass,
-                  color: const Color(0x0DFFFFFF),
-                  border: Border.all(color: AppColors.glassBorder),
+                  gradient: context.colors.glass,
+                  color: context.colors.glassFill,
+                  border: Border.all(color: context.colors.glassBorder),
                 ),
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(icon, color: AppColors.accent, size: 22),
+                      Icon(icon, color: context.colors.accent, size: 22),
                       const SizedBox(height: 6),
                       text,
                     ],

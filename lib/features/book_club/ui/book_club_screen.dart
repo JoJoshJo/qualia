@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gold_button.dart';
@@ -30,7 +28,7 @@ class BookClubScreen extends ConsumerWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Book club', style: AppText.sub()),
+            Text('Book club', style: AppText.sub(context)),
             const SizedBox(height: 4),
             Text('Read together,\nthink together.', style: AppText.display()),
           ],
@@ -73,18 +71,18 @@ class BookClubScreen extends ConsumerWidget {
           onTap: () => context.push(Routes.recommend),
           child: Row(
             children: [
-              const Icon(Icons.lightbulb_outline_rounded, color: AppColors.accent),
+              Icon(Icons.lightbulb_outline_rounded, color: context.colors.accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Recommend a book', style: AppText.body(weight: FontWeight.w500)),
-                    Text('Suggest one for a future vote', style: AppText.sub()),
+                    Text('Suggest one for a future vote', style: AppText.sub(context)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.mist),
+              Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
             ],
           ),
         ),
@@ -110,10 +108,10 @@ class _PollCard extends StatelessWidget {
             children: [
               Text(
                 'Vote open · closes ${Format.shortDate(poll.closesAt)}',
-                style: AppText.body(size: 12, color: AppColors.accent),
+                style: AppText.body(size: 12, color: context.colors.accent),
               ),
               const Spacer(),
-              Text('$total votes', style: AppText.sub()),
+              Text('$total votes', style: AppText.sub(context)),
             ],
           ),
           const SizedBox(height: 4),
@@ -148,7 +146,7 @@ class _PollCard extends StatelessWidget {
                             ),
                             Text(
                               '${total == 0 ? 0 : (100 * (poll.votes[book.id] ?? 0) / total).round()}%',
-                              style: AppText.sub(),
+                              style: AppText.sub(context),
                             ),
                           ],
                         ),
@@ -182,7 +180,7 @@ class _VoteBar extends StatelessWidget {
     return Container(
       height: 4,
       decoration: BoxDecoration(
-        color: const Color(0x1AFFFFFF),
+        color: context.colors.track,
         borderRadius: BorderRadius.circular(4),
       ),
       alignment: Alignment.centerLeft,
@@ -190,9 +188,9 @@ class _VoteBar extends StatelessWidget {
         widthFactor: fraction.clamp(0, 1),
         child: Container(
           decoration: BoxDecoration(
-            gradient: AppGradients.goldProgress,
+            gradient: context.colors.goldProgress,
             borderRadius: BorderRadius.circular(4),
-            boxShadow: const [BoxShadow(color: Color(0x80D9B26F), blurRadius: 8)],
+            boxShadow: [BoxShadow(color: context.colors.goldShadow, blurRadius: 8)],
           ),
         ),
       ),

@@ -2,8 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_gradients.dart';
+import '../theme/qualia_colors.dart';
 
 class GlassNavItem {
   const GlassNavItem({required this.icon, required this.activeIcon, required this.label});
@@ -45,10 +44,10 @@ class GlassBottomNav extends StatelessWidget {
             child: Container(
               height: barHeight,
               decoration: BoxDecoration(
-                gradient: AppGradients.glass,
-                color: const Color(0x331B2A41),
+                gradient: context.colors.glass,
+                color: context.colors.navTint,
                 borderRadius: shape,
-                border: Border.all(color: AppColors.glassBorder),
+                border: Border.all(color: context.colors.glassBorder),
               ),
               child: Row(
                 children: [
@@ -96,7 +95,7 @@ class _NavButton extends StatelessWidget {
                 active ? item.activeIcon : item.icon,
                 key: ValueKey(active),
                 size: 22,
-                color: active ? AppColors.accent : AppColors.mist,
+                color: active ? context.colors.accent : context.colors.textSecondary,
               ),
             ),
             const SizedBox(height: 5),
@@ -107,8 +106,8 @@ class _NavButton extends StatelessWidget {
               child: Container(
                 width: 5,
                 height: 5,
-                decoration: const BoxDecoration(
-                  color: AppColors.accent,
+                decoration: BoxDecoration(
+                  color: context.colors.accent,
                   shape: BoxShape.circle,
                 ),
               ),

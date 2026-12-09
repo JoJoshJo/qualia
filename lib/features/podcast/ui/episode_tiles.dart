@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/photo_card.dart';
@@ -41,7 +40,7 @@ class EpisodeCard extends StatelessWidget {
               children: [
                 Text(
                   'Episode ${episode.number} · ${Format.relative(episode.publishedAt)}',
-                  style: AppText.body(size: 12, color: AppColors.accent),
+                  style: AppText.body(size: 12, color: context.colors.accent),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -51,7 +50,7 @@ class EpisodeCard extends StatelessWidget {
                   style: AppText.display(size: 19).copyWith(height: 1.15),
                 ),
                 const SizedBox(height: 4),
-                Text(Format.duration(episode.durationSec), style: AppText.sub()),
+                Text(Format.duration(episode.durationSec), style: AppText.sub(context)),
               ],
             ),
           ),
@@ -100,12 +99,12 @@ class EpisodeRow extends StatelessWidget {
                 Text(
                   '#${episode.number} · ${Format.shortDate(episode.publishedAt)} · '
                   '${Format.duration(episode.durationSec)}',
-                  style: AppText.sub(),
+                  style: AppText.sub(context),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.play_circle_outline_rounded, color: AppColors.accent, size: 28),
+          Icon(Icons.play_circle_outline_rounded, color: context.colors.accent, size: 28),
         ],
       ),
     );

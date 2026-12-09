@@ -13,6 +13,7 @@ import '../data/session.dart';
 import 'social_buttons.dart';
 
 /// Welcome / login. Matches design/mockups/qualia-login.html.
+/// Always dark (photo + navy fade); the router wraps it in the dark theme.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -50,7 +51,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.base,
+        backgroundColor: context.colors.base,
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -59,7 +60,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.4), // "center 30%"
             ),
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -68,7 +69,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     Color(0x261B2A41),
                     Color(0x001B2A41),
                     Color(0x8C1B2A41),
-                    AppColors.base,
+                    context.colors.base,
                     AppColors.navyBottom,
                   ],
                   stops: [0, 0.30, 0.55, 0.78, 1],
@@ -98,7 +99,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                             Text(
                               'Conversations, meditations and journeys\nfrom voices that make you think.',
                               textAlign: TextAlign.center,
-                              style: AppText.body(size: 13, color: AppColors.mist)
+                              style: AppText.body(size: 13, color: context.colors.textSecondary)
                                   .copyWith(height: 1.5),
                             ),
                             const SizedBox(height: 26),
@@ -123,7 +124,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                               children: [
                                 Text(
                                   'Already a member?',
-                                  style: AppText.body(size: 12, color: AppColors.subtle),
+                                  style: AppText.body(size: 12, color: context.colors.textSubtle),
                                 ),
                                 TextButton(
                                   onPressed: busy ? null : () => context.push(Routes.logIn),
@@ -136,7 +137,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                     style: AppText.body(
                                       size: 12,
                                       weight: FontWeight.w500,
-                                      color: AppColors.accent,
+                                      color: context.colors.accent,
                                     ),
                                   ),
                                 ),
@@ -211,12 +212,12 @@ class _GlowingLogoState extends State<GlowingLogo> with SingleTickerProviderStat
               boxShadow: [
                 // Thin outer ring.
                 BoxShadow(
-                  color: AppColors.accent.withValues(alpha: 0.08 - 0.03 * t),
+                  color: context.colors.accent.withValues(alpha: 0.08 - 0.03 * t),
                   spreadRadius: 8 + 6 * t,
                 ),
                 // Soft glow.
                 BoxShadow(
-                  color: AppColors.accent.withValues(alpha: 0.35 + 0.20 * t),
+                  color: context.colors.accent.withValues(alpha: 0.35 + 0.20 * t),
                   blurRadius: 50 + 30 * t,
                 ),
               ],

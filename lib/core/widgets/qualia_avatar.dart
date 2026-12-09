@@ -2,8 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_gradients.dart';
 import '../theme/app_theme.dart';
 
 /// Round profile photo, or the name's initial on gold when there's no photo.
@@ -22,16 +20,16 @@ class QualiaAvatar extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: photo == null ? AppGradients.gold : null,
-        border: Border.all(color: const Color(0x99D9B26F)),
-        boxShadow: const [BoxShadow(color: Color(0x40D9B26F), blurRadius: 30)],
+        gradient: photo == null ? context.colors.gold : null,
+        border: Border.all(color: context.colors.highlightBorder),
+        boxShadow: [BoxShadow(color: context.colors.goldShadow, blurRadius: 30)],
         image: photo == null
             ? null
             : DecorationImage(image: MemoryImage(photo!), fit: BoxFit.cover),
       ),
       alignment: Alignment.center,
       child: photo == null
-          ? Text(initial, style: AppText.display(size: size * 0.42, color: AppColors.base))
+          ? Text(initial, style: AppText.display(size: size * 0.42, color: context.colors.onAccent))
           : null,
     );
   }

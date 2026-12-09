@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/layout.dart';
 import '../data/podcast_repository.dart';
@@ -27,7 +26,7 @@ class PodcastScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Podcast', style: AppText.sub()),
+                Text('Podcast', style: AppText.sub(context)),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -36,8 +35,8 @@ class PodcastScreen extends ConsumerWidget {
                       height: 116,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: const Color(0x66D9B26F)),
-                        boxShadow: const [BoxShadow(color: Color(0x40D9B26F), blurRadius: 36)],
+                        border: Border.all(color: context.colors.highlightBorder),
+                        boxShadow: [BoxShadow(color: context.colors.goldShadow, blurRadius: 36)],
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Image.asset(show.coverAsset, fit: BoxFit.cover),
@@ -49,7 +48,7 @@ class PodcastScreen extends ConsumerWidget {
                         children: [
                           Text(show.title, style: AppText.display(size: 26)),
                           const SizedBox(height: 4),
-                          Text('Hosted by Stan', style: AppText.body(size: 13, color: AppColors.accent)),
+                          Text('Hosted by Stan', style: AppText.body(size: 13, color: context.colors.accent)),
                         ],
                       ),
                     ),
@@ -58,7 +57,7 @@ class PodcastScreen extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(
                   show.description,
-                  style: AppText.body(size: 14, color: AppColors.mist).copyWith(height: 1.5),
+                  style: AppText.body(size: 14, color: context.colors.textSecondary).copyWith(height: 1.5),
                 ),
               ],
             ),
@@ -67,7 +66,7 @@ class PodcastScreen extends ConsumerWidget {
         SectionLabel(
           'Episodes',
           trailing: episodes.hasValue
-              ? Text('${episodes.requireValue.length}', style: AppText.sub(size: 13))
+              ? Text('${episodes.requireValue.length}', style: AppText.sub(context, size: 13))
               : null,
         ),
         ...switch (episodes) {

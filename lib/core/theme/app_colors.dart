@@ -1,30 +1,28 @@
 import 'package:flutter/material.dart';
 
-/// Qualia palette (60-30-10). Source: .brain/DESIGN.md
+/// Fixed brand palette (DESIGN.md). Screens should use the theme tokens in
+/// [QualiaColors] (`context.colors`) instead; these constants are only for
+/// things that look the same in both modes: text on photos, gold blobs,
+/// drawn book covers, and the token definitions themselves.
 abstract final class AppColors {
-  // 60% — backgrounds
-  static const base = Color(0xFF1B2A41);
-  // 30% — cards, sections
-  static const surface = Color(0xFF2E4459);
-  // 10% — active items, primary buttons, progress
-  static const accent = Color(0xFFD9B26F);
-
-  static const text = Color(0xFFF4EFE6);
+  static const navy = Color(0xFF1B2A41);
+  static const slate = Color(0xFF2E4459);
+  static const gold = Color(0xFFD9B26F);
+  static const cream = Color(0xFFF4EFE6);
   static const mist = Color(0xFFCCD6E0);
   static const ring = Color(0xFF4A6680);
 
-  /// Warm coral for form errors (not in DESIGN.md; chosen to sit with gold).
-  static const error = Color(0xFFE8A08A);
-  static const subtle = Color(0xFF8A97A8);
-
-  // Gradient stops
   static const goldLight = Color(0xFFF0D08F);
   static const goldDark = Color(0xFFC99A4F);
+  static const goldDeep = Color(0xFFA87A35);
+
   static const navyTop = Color(0xFF22344F);
   static const navyBottom = Color(0xFF121D2E);
 
-  // Glass
-  static const glassBorder = Color(0x24FFFFFF); // white 14%
-  static const glassTop = Color(0x1FFFFFFF); // white 12%
-  static const glassBottom = Color(0x08FFFFFF); // white 3%
+  static const creamTop = Color(0xFFFBF8F2);
+  static const creamBottom = Color(0xFFECE4D6);
+
+  /// Text on photos keeps light colours in both modes.
+  static const onPhoto = cream;
+  static const onPhotoSecondary = mist;
 }

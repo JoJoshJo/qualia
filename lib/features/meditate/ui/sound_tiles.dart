@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/meditate_catalog.dart';
@@ -41,7 +42,10 @@ class SoundTile extends StatelessWidget {
             Positioned(
               left: 12,
               bottom: 10,
-              child: Text(sound.name, style: AppText.body(size: 14, weight: FontWeight.w600)),
+              child: Text(
+                sound.name,
+                style: AppText.body(size: 14, weight: FontWeight.w600, color: AppColors.onPhoto),
+              ),
             ),
             Material(
               type: MaterialType.transparency,

@@ -2,11 +2,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_gradients.dart';
 import '../theme/app_theme.dart';
 
-/// Glass pill; when [active], gold gradient with navy text.
+/// Glass pill; when [active], gold gradient with on-gold text.
 class QualiaPill extends StatelessWidget {
   const QualiaPill({super.key, required this.label, this.active = false, this.onTap});
 
@@ -16,6 +14,7 @@ class QualiaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final shape = BorderRadius.circular(20);
     return Semantics(
       button: onTap != null,
@@ -32,18 +31,16 @@ class QualiaPill extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 borderRadius: shape,
-                gradient: active ? AppGradients.gold : null,
-                color: active ? null : const Color(0x14FFFFFF),
-                border: Border.all(
-                  color: active ? Colors.transparent : const Color(0x1FFFFFFF),
-                ),
+                gradient: active ? c.gold : null,
+                color: active ? null : c.glassFill,
+                border: Border.all(color: active ? Colors.transparent : c.glassBorder),
               ),
               child: Text(
                 label,
                 style: AppText.body(
                   size: 12,
                   weight: active ? FontWeight.w500 : FontWeight.w400,
-                  color: active ? AppColors.base : AppColors.mist,
+                  color: active ? c.onAccent : c.textSecondary,
                 ),
               ),
             ),

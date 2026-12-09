@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 
@@ -39,7 +38,7 @@ class _TermsStepState extends State<TermsStep> {
             const SizedBox(height: 12),
             Text(
               'The full text is on its way. It will be published here before launch.',
-              style: AppText.body(color: AppColors.mist),
+              style: AppText.body(color: context.colors.textSecondary),
             ),
           ],
         ),
@@ -49,8 +48,8 @@ class _TermsStepState extends State<TermsStep> {
 
   @override
   Widget build(BuildContext context) {
-    final link = AppText.body(size: 14, weight: FontWeight.w500, color: AppColors.accent)
-        .copyWith(decoration: TextDecoration.underline, decorationColor: AppColors.accent);
+    final link = AppText.body(size: 14, weight: FontWeight.w500, color: context.colors.accent)
+        .copyWith(decoration: TextDecoration.underline, decorationColor: context.colors.accent);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
@@ -60,7 +59,7 @@ class _TermsStepState extends State<TermsStep> {
         Text(
           'Qualia is a space for honest, curious conversation about the inner life. '
           'A few ground rules keep it that way.',
-          style: AppText.body(size: 14, color: AppColors.mist).copyWith(height: 1.5),
+          style: AppText.body(size: 14, color: context.colors.textSecondary).copyWith(height: 1.5),
         ),
         const SizedBox(height: 24),
         for (final (icon, text) in const [
@@ -74,7 +73,7 @@ class _TermsStepState extends State<TermsStep> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 20, color: AppColors.accent),
+                Icon(icon, size: 20, color: context.colors.accent),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(text, style: AppText.body(size: 14).copyWith(height: 1.4)),
@@ -85,7 +84,7 @@ class _TermsStepState extends State<TermsStep> {
         const SizedBox(height: 12),
         GlassCard(
           padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
-          borderColor: widget.accepted ? const Color(0x99D9B26F) : null,
+          borderColor: widget.accepted ? context.colors.highlightBorder : null,
           onTap: () => widget.onChanged(!widget.accepted),
           child: Row(
             children: [

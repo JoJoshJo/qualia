@@ -9,12 +9,16 @@ import 'package:qualia/features/profile/data/user_profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Signs in + onboards on mocked storage, then pumps the real app.
-Future<void> pumpSignedInApp(WidgetTester t, {bool reduceMotion = false}) async {
-  SharedPreferences.setMockInitialValues({});
-  final prefs = await SharedPreferences.getInstance();
+Future<void> pumpSignedInApp(
+  WidgetTester t, {
+  bool reduceMotion = false,
+  Map<String, Object> prefs = const {},
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final store = await SharedPreferences.getInstance();
   final container = ProviderContainer(overrides: [
-    sharedPreferencesProvider.overrideWithValue(prefs),
-    authRepositoryProvider.overrideWithValue(MockAuthRepository(prefs, delay: Duration.zero)),
+    sharedPreferencesProvider.overrideWithValue(store),
+    authRepositoryProvider.overrideWithValue(MockAuthRepository(store, delay: Duration.zero)),
   ]);
   addTearDown(container.dispose);
   await t.runAsync(() async {

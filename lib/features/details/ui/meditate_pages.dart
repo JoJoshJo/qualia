@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/motion/hero_cover.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gold_blob.dart';
@@ -37,7 +36,7 @@ class BreathePage extends StatelessWidget {
             Text(
               'Pick a rhythm. The blob will breathe with you.',
               textAlign: TextAlign.center,
-              style: AppText.body(size: 14, color: AppColors.mist),
+              style: AppText.body(size: 14, color: context.colors.textSecondary),
             ),
           ],
         ),
@@ -54,11 +53,11 @@ class BreathePage extends StatelessWidget {
                     children: [
                       Text(p.name, style: AppText.body(size: 15, weight: FontWeight.w500)),
                       const SizedBox(height: 2),
-                      Text(p.description, style: AppText.sub()),
+                      Text(p.description, style: AppText.sub(context)),
                     ],
                   ),
                 ),
-                Text(p.rhythm, style: AppText.display(size: 20, color: AppColors.accent)),
+                Text(p.rhythm, style: AppText.display(size: 20, color: context.colors.accent)),
               ],
             ),
           ),
@@ -88,11 +87,11 @@ class SoundDetailPage extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Ambient sound', style: AppText.body(size: 12, color: AppColors.accent)),
+            Text('Ambient sound', style: AppText.body(size: 12, color: context.colors.accent)),
             const SizedBox(height: 4),
             Text(sound.name, style: AppText.display(size: 34)),
             const SizedBox(height: 6),
-            Text(sound.description, style: AppText.body(size: 15, color: AppColors.mist)),
+            Text(sound.description, style: AppText.body(size: 15, color: context.colors.textSecondary)),
           ],
         ),
         GoldButton(
@@ -142,7 +141,7 @@ class StanAudioPage extends ConsumerWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('From Stan', style: AppText.sub()),
+            Text('From Stan', style: AppText.sub(context)),
             const SizedBox(height: 4),
             Text('Meditations\nand talks', style: AppText.display(size: 32)),
           ],
@@ -221,12 +220,12 @@ class PlaceholderPage extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(eyebrow, style: AppText.body(size: 12, color: AppColors.accent)),
+            Text(eyebrow, style: AppText.body(size: 12, color: context.colors.accent)),
             const SizedBox(height: 4),
             Text(title, style: AppText.display(size: 32)),
           ],
         ),
-        Text(body, style: AppText.body(size: 15, color: AppColors.mist).copyWith(height: 1.55)),
+        Text(body, style: AppText.body(size: 15, color: context.colors.textSecondary).copyWith(height: 1.55)),
         ComingSoonNote(note),
       ],
     );

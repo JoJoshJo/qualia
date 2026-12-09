@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../data/book_club_models.dart';
@@ -47,17 +45,17 @@ class MonthBookCard extends StatelessWidget {
               children: [
                 Text(
                   '${Format.monthName(month.month)}\'s book',
-                  style: AppText.body(size: 12, color: AppColors.accent),
+                  style: AppText.body(size: 12, color: context.colors.accent),
                 ),
                 const SizedBox(height: 4),
                 Text(book.title, style: AppText.display(size: 22)),
                 const SizedBox(height: 2),
-                Text(book.author, style: AppText.sub(size: 13)),
+                Text(book.author, style: AppText.sub(context, size: 13)),
                 if (footer != null) ...[const SizedBox(height: 10), footer!],
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.mist),
+          Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
         ],
       ),
     );
@@ -77,17 +75,17 @@ class GoldChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        color: const Color(0x1FD9B26F),
-        border: Border.all(color: const Color(0x59D9B26F)),
+        color: context.colors.accent.withValues(alpha: 0.12),
+        border: Border.all(color: context.colors.accent.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: AppColors.accent),
+            Icon(icon, size: 13, color: context.colors.accent),
             const SizedBox(width: 5),
           ],
-          Text(label, style: AppText.body(size: 11, weight: FontWeight.w500, color: AppColors.accent)),
+          Text(label, style: AppText.body(size: 11, weight: FontWeight.w500, color: context.colors.accent)),
         ],
       ),
     );
@@ -110,7 +108,7 @@ class ThreadRow extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.all(14),
       radius: 20,
-      borderColor: thread.isOpenDiscussion ? const Color(0x99D9B26F) : null,
+      borderColor: thread.isOpenDiscussion ? context.colors.highlightBorder : null,
       onTap: () => openThread(context, thread),
       child: Row(
         children: [
@@ -119,13 +117,13 @@ class ThreadRow extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: thread.isOpenDiscussion ? AppGradients.gold : null,
-              color: thread.isOpenDiscussion ? null : const Color(0x14FFFFFF),
+              gradient: thread.isOpenDiscussion ? context.colors.gold : null,
+              color: thread.isOpenDiscussion ? null : context.colors.glassFill,
             ),
             child: Icon(
               icon,
               size: 20,
-              color: thread.isOpenDiscussion ? AppColors.base : AppColors.mist,
+              color: thread.isOpenDiscussion ? context.colors.onAccent : context.colors.textSecondary,
             ),
           ),
           const SizedBox(width: 12),
@@ -145,7 +143,7 @@ class ThreadRow extends StatelessWidget {
                     ),
                     if (thread.isPinned) ...[
                       const SizedBox(width: 6),
-                      const Icon(Icons.push_pin_rounded, size: 14, color: AppColors.accent),
+                      Icon(Icons.push_pin_rounded, size: 14, color: context.colors.accent),
                     ],
                   ],
                 ),
@@ -153,12 +151,12 @@ class ThreadRow extends StatelessWidget {
                 Text(
                   '${thread.authorName} · ${thread.replyCount} replies · '
                   '${Format.relative(thread.lastActivity)}',
-                  style: AppText.sub(),
+                  style: AppText.sub(context),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.mist),
+          Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
         ],
       ),
     );

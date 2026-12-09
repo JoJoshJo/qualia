@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/photo_card.dart';
@@ -65,12 +64,12 @@ class AudioRow extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   '${post.category.label} · ${Format.duration(post.durationSec)}',
-                  style: AppText.sub(),
+                  style: AppText.sub(context),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.play_circle_outline_rounded, color: AppColors.accent, size: 28),
+          Icon(Icons.play_circle_outline_rounded, color: context.colors.accent, size: 28),
         ],
       ),
     );

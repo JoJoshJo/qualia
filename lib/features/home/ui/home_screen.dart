@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/gold_blob.dart';
 import '../../../core/widgets/layout.dart';
@@ -44,7 +43,7 @@ class HomeScreen extends ConsumerWidget {
           children: [
             Text(
               firstName == null ? _greeting() : '${_greeting()}, $firstName',
-              style: AppText.sub(),
+              style: AppText.sub(context),
             ),
             const SizedBox(height: 4),
             Text('What would help\nyou today?', style: AppText.display()),
@@ -119,26 +118,26 @@ class _QuickBubbles extends StatelessWidget {
         _QuickBubble(
           label: rain.name,
           onTap: () => context.push(Routes.sound(rain.id)),
-          child: _photoCircle(HeroTags.sound(rain.id), rain.imageAsset),
+          child: _photoCircle(context, HeroTags.sound(rain.id), rain.imageAsset),
         ),
         _QuickBubble(
           label: ocean.name,
           onTap: () => context.push(Routes.sound(ocean.id)),
-          child: _photoCircle(HeroTags.sound(ocean.id), ocean.imageAsset),
+          child: _photoCircle(context, HeroTags.sound(ocean.id), ocean.imageAsset),
         ),
         _QuickBubble(
           label: 'Sleep',
           onTap: () => context.push(Routes.sleep),
-          child: _photoCircle(HeroTags.sleep, MeditateCatalog.sound('night')!.imageAsset),
+          child: _photoCircle(context, HeroTags.sleep, MeditateCatalog.sound('night')!.imageAsset),
         ),
       ],
     );
   }
 
-  static Widget _photoCircle(Object tag, String asset) => DecoratedBox(
+  static Widget _photoCircle(BuildContext context, Object tag, String asset) => DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.glassBorder, width: 1.5),
+          border: Border.all(color: context.colors.glassBorder, width: 1.5),
         ),
         child: Padding(
           padding: const EdgeInsets.all(1.5),
@@ -171,7 +170,7 @@ class _QuickBubble extends StatelessWidget {
           children: [
             SizedBox.square(dimension: _QuickBubbles._size, child: child),
             const SizedBox(height: 8),
-            Text(label, style: AppText.body(size: 12, weight: FontWeight.w500, color: AppColors.mist)),
+            Text(label, style: AppText.body(size: 12, weight: FontWeight.w500, color: context.colors.textSecondary)),
           ],
         ),
       ),

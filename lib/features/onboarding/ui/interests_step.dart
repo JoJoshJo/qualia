@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/interests.dart';
 import 'bubble_picker.dart';
@@ -31,7 +30,7 @@ class InterestsStep extends StatelessWidget {
               key: ValueKey(count),
               style: AppText.body(
                 size: 14,
-                color: remaining > 0 ? AppColors.mist : AppColors.accent,
+                color: remaining > 0 ? context.colors.textSecondary : context.colors.accent,
               ),
             ),
           ),

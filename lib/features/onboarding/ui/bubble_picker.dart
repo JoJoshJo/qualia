@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/interests.dart';
 import 'bubble_layout.dart';
@@ -151,14 +149,14 @@ class _Bubble extends StatelessWidget {
             curve: Curves.easeOut,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: selected ? AppGradients.gold : AppGradients.glass,
-              color: selected ? null : const Color(0x0DFFFFFF),
+              gradient: selected ? context.colors.gold : context.colors.glass,
+              color: selected ? null : context.colors.glassFill,
               border: Border.all(
-                color: selected ? const Color(0x66F0D08F) : AppColors.glassBorder,
+                color: selected ? context.colors.highlightBorder : context.colors.glassBorder,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: selected ? const Color(0x59D9B26F) : const Color(0x00000000),
+                  color: selected ? context.colors.goldShadow : const Color(0x00000000),
                   blurRadius: 28,
                   offset: const Offset(0, 8),
                 ),
@@ -174,7 +172,7 @@ class _Bubble extends StatelessWidget {
                     style: AppText.body(
                       size: 14,
                       weight: FontWeight.w500,
-                      color: selected ? AppColors.base : AppColors.text,
+                      color: selected ? context.colors.onAccent : context.colors.text,
                     ),
                     child: Text(label, maxLines: 1),
                   ),

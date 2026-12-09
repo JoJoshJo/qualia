@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
+import '../theme/qualia_colors.dart';
 
-/// Navy gradient with a gold glow (top-right) and slate glow (bottom-left).
+/// Page background: navy (dark) or cream (light) gradient with a gold glow
+/// from the top corner and a slate glow from the bottom.
 class QualiaBackground extends StatelessWidget {
   const QualiaBackground({super.key, required this.child});
 
@@ -10,12 +11,13 @@ class QualiaBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppGradients.navy),
+      decoration: BoxDecoration(gradient: c.background),
       child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppGradients.slateGlow),
+        decoration: BoxDecoration(gradient: c.slateGlow),
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: AppGradients.goldGlow),
+          decoration: BoxDecoration(gradient: c.goldGlow),
           child: child,
         ),
       ),

@@ -19,7 +19,7 @@ class AuthButton extends StatelessWidget {
   /// Continue with Apple: cream fill, navy text.
   factory AuthButton.apple({VoidCallback? onPressed, bool loading = false}) => AuthButton._(
         label: 'Continue with Apple',
-        leading: const Icon(Icons.apple, size: 22, color: AppColors.base),
+        leading: const Icon(Icons.apple, size: 22, color: AppColors.navy),
         onPressed: onPressed,
         loading: loading,
         cream: true,
@@ -43,9 +43,9 @@ class AuthButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(26);
-    final fg = cream ? AppColors.base : AppColors.text;
+    final fg = cream ? AppColors.navy : AppColors.cream;
     final button = Material(
-      color: cream ? AppColors.text : const Color(0x1AFFFFFF),
+      color: cream ? AppColors.cream : const Color(0x1AFFFFFF),
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: cream ? BorderSide.none : const BorderSide(color: Color(0x2EFFFFFF)),

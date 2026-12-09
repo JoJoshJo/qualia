@@ -2,10 +2,10 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_gradients.dart';
+import '../theme/qualia_colors.dart';
 
-/// Frosted glass surface: white 12% → 3%, 1px white 14% border, blur 18.
+/// Frosted glass surface. Dark: white 12% → 3%, white 14% border.
+/// Light: white 75% → 45%, navy 8% border, soft navy shadow. Blur 18.
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -28,23 +28,28 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final shape = BorderRadius.circular(radius);
-    return ClipRRect(
-      borderRadius: shape,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: AppGradients.glass,
-              borderRadius: shape,
-              border: Border.all(color: borderColor ?? AppColors.glassBorder),
-            ),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: shape,
-              child: Padding(padding: padding, child: child),
+    return DecoratedBox(
+      // Shadow sits outside the clip.
+      decoration: BoxDecoration(borderRadius: shape, boxShadow: c.glassShadow),
+      child: ClipRRect(
+        borderRadius: shape,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Ink(
+              decoration: BoxDecoration(
+                gradient: c.glass,
+                borderRadius: shape,
+                border: Border.all(color: borderColor ?? c.glassBorder),
+              ),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: shape,
+                child: Padding(padding: padding, child: child),
+              ),
             ),
           ),
         ),

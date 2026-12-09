@@ -1,4 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,6 +21,7 @@ import '../../features/podcast/data/episode.dart';
 import '../../features/podcast/ui/podcast_screen.dart';
 import '../../features/profile/ui/profile_screen.dart';
 import '../motion/fade_through_branches.dart';
+import '../theme/app_theme.dart';
 import '../motion/page_transitions.dart';
 import '../widgets/app_shell.dart';
 import 'auth_redirect.dart';
@@ -55,7 +57,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       );
     },
     routes: [
-      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      // The welcome screen is photo-based and stays dark in both modes.
+      GoRoute(
+        path: Routes.welcome,
+        builder: (_, _) => AnnotatedRegion(
+          value: SystemUiOverlayStyle.light.copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+          ),
+          child: Theme(data: _welcomeTheme, child: const WelcomeScreen()),
+        ),
+      ),
       _detail(Routes.signUp, (_) => const EmailAuthScreen(mode: EmailAuthMode.signUp)),
       _detail(Routes.logIn, (_) => const EmailAuthScreen(mode: EmailAuthMode.logIn)),
       GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingScreen()),
@@ -116,3 +128,5 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+final _welcomeTheme = AppTheme.dark();

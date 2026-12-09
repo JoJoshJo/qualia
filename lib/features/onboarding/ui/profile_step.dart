@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/validators.dart';
 import '../../../core/widgets/qualia_avatar.dart';
@@ -51,7 +49,7 @@ class ProfileStep extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           'This is how others will see you in groups and journeys.',
-          style: AppText.body(size: 14, color: AppColors.mist),
+          style: AppText.body(size: 14, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 28),
         Center(
@@ -71,12 +69,12 @@ class ProfileStep extends StatelessWidget {
                             height: 104,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: AppGradients.glass,
-                              border: Border.all(color: AppColors.glassBorder),
+                              gradient: context.colors.glass,
+                              border: Border.all(color: context.colors.glassBorder),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.add_a_photo_outlined,
-                              color: AppColors.mist,
+                              color: context.colors.textSecondary,
                               size: 30,
                             ),
                           )
@@ -90,13 +88,13 @@ class ProfileStep extends StatelessWidget {
                       height: 34,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: AppGradients.gold,
-                        border: Border.all(color: AppColors.base, width: 2),
+                        gradient: context.colors.gold,
+                        border: Border.all(color: context.colors.onAccent, width: 2),
                       ),
                       child: Icon(
                         photo == null ? Icons.add_rounded : Icons.edit_rounded,
                         size: 18,
-                        color: AppColors.base,
+                        color: context.colors.onAccent,
                       ),
                     ),
                   ),
@@ -115,7 +113,7 @@ class ProfileStep extends StatelessWidget {
         else
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('Photo is optional', textAlign: TextAlign.center, style: AppText.sub()),
+            child: Text('Photo is optional', textAlign: TextAlign.center, style: AppText.sub(context)),
           ),
         const SizedBox(height: 24),
         TextFormField(
@@ -141,7 +139,7 @@ class ProfileStep extends StatelessWidget {
             prefixIcon: const Icon(Icons.alternate_email_rounded),
             helperText: '${Validators.usernameMin}–${Validators.usernameMax} characters: '
                 'lowercase letters, numbers and _',
-            helperStyle: AppText.sub(),
+            helperStyle: AppText.sub(context),
           ),
           autocorrect: false,
           enableSuggestions: false,

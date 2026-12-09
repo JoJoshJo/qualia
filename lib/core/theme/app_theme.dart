@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'app_colors.dart';
+import 'qualia_colors.dart';
+
+export 'qualia_colors.dart';
 
 /// Text styles: Fraunces (light) for headings, Inter for body / UI.
+/// With no [color], text takes the theme's text colour.
 abstract final class AppText {
-  static TextStyle display({double size = 27, Color color = AppColors.text}) =>
-      GoogleFonts.fraunces(
+  static TextStyle display({double size = 27, Color? color}) => GoogleFonts.fraunces(
         fontSize: size,
         fontWeight: FontWeight.w300,
         height: 1.12,
@@ -14,23 +16,28 @@ abstract final class AppText {
         color: color,
       );
 
-  static TextStyle body({
-    double size = 14,
-    FontWeight weight = FontWeight.w400,
-    Color color = AppColors.text,
-  }) =>
+  static TextStyle body({double size = 14, FontWeight weight = FontWeight.w400, Color? color}) =>
       GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color);
 
-  static TextStyle sub({double size = 12}) =>
-      GoogleFonts.inter(fontSize: size, color: AppColors.mist.withValues(alpha: 0.85));
+  /// Secondary text (greetings, meta lines).
+  static TextStyle sub(BuildContext context, {double size = 12}) => GoogleFonts.inter(
+        fontSize: size,
+        color: context.colors.textSecondary.withValues(alpha: 0.9),
+      );
 }
 
 abstract final class AppTheme {
   static const radius = 24.0;
 
-  static ThemeData dark() {
-    final inter = GoogleFonts.interTextTheme(ThemeData.dark().textTheme);
-    final textTheme = inter
+  /// How long a theme change crossfades.
+  static const switchDuration = Duration(milliseconds: 600);
+
+  static ThemeData dark() => _build(QualiaColors.dark);
+  static ThemeData light() => _build(QualiaColors.light);
+
+  static ThemeData _build(QualiaColors c) {
+    final base = c.isDark ? ThemeData.dark() : ThemeData.light();
+    final textTheme = GoogleFonts.interTextTheme(base.textTheme)
         .copyWith(
           displayLarge: AppText.display(size: 40),
           displayMedium: AppText.display(size: 34),
@@ -41,96 +48,99 @@ abstract final class AppTheme {
           titleLarge: AppText.body(size: 18, weight: FontWeight.w600),
           titleMedium: AppText.body(size: 15, weight: FontWeight.w500),
           titleSmall: AppText.body(size: 13, weight: FontWeight.w500),
-          bodySmall: AppText.sub(),
           labelLarge: AppText.body(weight: FontWeight.w600),
         )
-        .apply(bodyColor: AppColors.text, displayColor: AppColors.text);
+        .apply(bodyColor: c.text, displayColor: c.text);
+
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: color),
+        );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: c.brightness,
       scaffoldBackgroundColor: Colors.transparent,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.accent,
-        onPrimary: AppColors.base,
-        secondary: AppColors.ring,
-        onSecondary: AppColors.text,
-        surface: AppColors.surface,
-        onSurface: AppColors.text,
-        onSurfaceVariant: AppColors.mist,
-        outline: AppColors.glassBorder,
-        error: AppColors.error,
-        onError: AppColors.base,
+      extensions: [c],
+      colorScheme: ColorScheme(
+        brightness: c.brightness,
+        primary: c.accent,
+        onPrimary: c.onAccent,
+        secondary: c.textSecondary,
+        onSecondary: c.base,
+        surface: c.surface,
+        onSurface: c.text,
+        onSurfaceVariant: c.textSecondary,
+        outline: c.glassBorder,
+        error: c.error,
+        onError: c.base,
       ),
       textTheme: textTheme,
       splashFactory: InkSparkle.splashFactory,
-      appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppColors.text,
-        titleTextStyle: AppText.display(size: 22),
-      ),
-      iconTheme: const IconThemeData(color: AppColors.mist),
-      dividerColor: AppColors.glassBorder,
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.accent),
-      textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: AppColors.accent,
-        selectionColor: Color(0x55D9B26F),
-        selectionHandleColor: AppColors.accent,
+      iconTheme: IconThemeData(color: c.textSecondary),
+      dividerColor: c.glassBorder,
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: c.accent,
+        selectionColor: c.accent.withValues(alpha: 0.33),
+        selectionHandleColor: c.accent,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0x14FFFFFF),
+        fillColor: c.glassFill,
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        labelStyle: AppText.body(color: AppColors.mist),
-        floatingLabelStyle: AppText.body(size: 13, color: AppColors.accent),
-        hintStyle: AppText.body(color: AppColors.mist.withValues(alpha: 0.5)),
-        prefixStyle: AppText.body(color: AppColors.mist),
-        errorStyle: AppText.body(size: 12, color: AppColors.error),
-        prefixIconColor: AppColors.mist,
-        suffixIconColor: AppColors.mist,
-        border: _inputBorder(AppColors.glassBorder),
-        enabledBorder: _inputBorder(AppColors.glassBorder),
-        focusedBorder: _inputBorder(AppColors.accent),
-        errorBorder: _inputBorder(AppColors.error.withValues(alpha: 0.7)),
-        focusedErrorBorder: _inputBorder(AppColors.error),
+        labelStyle: AppText.body(color: c.textSecondary),
+        floatingLabelStyle: AppText.body(size: 13, color: c.accent),
+        hintStyle: AppText.body(color: c.textSecondary.withValues(alpha: 0.5)),
+        helperStyle: AppText.body(size: 12, color: c.textSecondary),
+        prefixStyle: AppText.body(color: c.textSecondary),
+        errorStyle: AppText.body(size: 12, color: c.error),
+        prefixIconColor: c.textSecondary,
+        suffixIconColor: c.textSecondary,
+        border: border(c.glassBorder),
+        enabledBorder: border(c.glassBorder),
+        focusedBorder: border(c.accent),
+        errorBorder: border(c.error.withValues(alpha: 0.7)),
+        focusedErrorBorder: border(c.error),
       ),
       checkboxTheme: CheckboxThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        side: const BorderSide(color: AppColors.mist, width: 1.4),
+        side: BorderSide(color: c.textSecondary, width: 1.4),
         fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.accent : Colors.transparent,
+          (s) => s.contains(WidgetState.selected) ? c.accent : Colors.transparent,
         ),
-        checkColor: const WidgetStatePropertyAll(AppColors.base),
+        checkColor: WidgetStatePropertyAll(c.onAccent),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: c.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-        titleTextStyle: AppText.display(size: 22),
-        contentTextStyle: AppText.body(color: AppColors.mist),
+        titleTextStyle: AppText.display(size: 22, color: c.text),
+        contentTextStyle: AppText.body(color: c.textSecondary),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surface,
         showDragHandle: true,
-        dragHandleColor: AppColors.ring,
+        dragHandleColor: c.textSubtle,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.surface,
-        contentTextStyle: AppText.body(),
+        backgroundColor: c.isDark ? c.surface : c.text,
+        contentTextStyle: AppText.body(color: c.isDark ? c.text : c.base),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.accent,
+          foregroundColor: c.accent,
           textStyle: AppText.body(weight: FontWeight.w500),
         ),
       ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: c.isDark ? c.surface : c.text,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        textStyle: AppText.body(size: 12, color: c.isDark ? c.text : c.base),
+      ),
     );
   }
-
-  static OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: color),
-      );
 }

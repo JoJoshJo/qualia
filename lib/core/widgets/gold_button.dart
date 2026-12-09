@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_gradients.dart';
 import '../theme/app_theme.dart';
 
-/// Primary button: gold gradient, navy text, radius 24, soft gold shadow.
+/// Primary button: gold gradient, radius 24, soft gold shadow.
+/// Dark: #F0D08F → #C99A4F with navy text. Light: #C99A4F → #A87A35, cream text.
 class GoldButton extends StatelessWidget {
   const GoldButton({
     super.key,
@@ -27,19 +26,20 @@ class GoldButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final enabled = onPressed != null && !loading;
     final radius = BorderRadius.circular(expand ? 26 : 24);
     final content = loading
-        ? const SizedBox.square(
+        ? SizedBox.square(
             dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.base),
+            child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: AppColors.base),
+                Icon(icon, size: 18, color: c.onAccent),
                 const SizedBox(width: 8),
               ],
               Text(
@@ -47,7 +47,7 @@ class GoldButton extends StatelessWidget {
                 style: AppText.body(
                   size: expand ? 15 : 14,
                   weight: FontWeight.w600,
-                  color: AppColors.base,
+                  color: c.onAccent,
                 ),
               ),
             ],
@@ -61,11 +61,9 @@ class GoldButton extends StatelessWidget {
         opacity: onPressed == null ? 0.45 : 1,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: AppGradients.gold,
+            gradient: c.gold,
             borderRadius: radius,
-            boxShadow: const [
-              BoxShadow(color: Color(0x59D9B26F), blurRadius: 30, offset: Offset(0, 10)),
-            ],
+            boxShadow: [BoxShadow(color: c.goldShadow, blurRadius: 30, offset: const Offset(0, 10))],
           ),
           child: Material(
             type: MaterialType.transparency,

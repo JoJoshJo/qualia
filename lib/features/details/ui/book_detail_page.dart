@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/motion/hero_cover.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/layout.dart';
@@ -31,8 +30,12 @@ class BookDetailPage extends ConsumerWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            boxShadow: const [
-              BoxShadow(color: Color(0x66000000), blurRadius: 40, offset: Offset(0, 20)),
+            boxShadow: [
+              BoxShadow(
+                color: context.colors.isDark ? const Color(0x66000000) : const Color(0x331B2A41),
+                blurRadius: 40,
+                offset: const Offset(0, 20),
+              ),
             ],
           ),
           child: HeroCover(
@@ -47,25 +50,25 @@ class BookDetailPage extends ConsumerWidget {
           children: [
             Text(book.title, textAlign: TextAlign.center, style: AppText.display(size: 30)),
             const SizedBox(height: 4),
-            Text(book.author, style: AppText.body(size: 14, color: AppColors.accent)),
+            Text(book.author, style: AppText.body(size: 14, color: context.colors.accent)),
           ],
         ),
         Text(
           book.description,
-          style: AppText.body(size: 15, color: AppColors.mist).copyWith(height: 1.55),
+          style: AppText.body(size: 15, color: context.colors.textSecondary).copyWith(height: 1.55),
         ),
         GlassCard(
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const Icon(Icons.local_library_outlined, color: AppColors.accent),
+              Icon(Icons.local_library_outlined, color: context.colors.accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Where to get it', style: AppText.body(weight: FontWeight.w500)),
-                    Text(book.whereToGet, style: AppText.sub()),
+                    Text(book.whereToGet, style: AppText.sub(context)),
                   ],
                 ),
               ),

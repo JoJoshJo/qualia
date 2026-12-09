@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/qualia_colors.dart';
 
 /// Round glass button for back / close actions.
 class GlassIconButton extends StatelessWidget {
@@ -19,20 +19,21 @@ class GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Tooltip(
       message: tooltip,
       child: ClipOval(
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Material(
-            color: const Color(0x14FFFFFF),
-            shape: const CircleBorder(side: BorderSide(color: AppColors.glassBorder)),
+            color: c.glassFill,
+            shape: CircleBorder(side: BorderSide(color: c.glassBorder)),
             child: InkWell(
               onTap: onPressed,
               customBorder: const CircleBorder(),
               child: SizedBox.square(
                 dimension: 44,
-                child: Icon(icon, size: 20, color: AppColors.text),
+                child: Icon(icon, size: 20, color: c.text),
               ),
             ),
           ),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/layout.dart';
@@ -43,7 +42,7 @@ class AudioDetailPage extends ConsumerWidget {
             Text(
               '${post.authorName} · ${Format.duration(post.durationSec)} · '
               '${Format.shortDate(post.publishedAt)}',
-              style: AppText.body(size: 13, color: AppColors.mist),
+              style: AppText.body(size: 13, color: context.colors.textSecondary),
             ),
           ],
         ),
@@ -55,7 +54,7 @@ class AudioDetailPage extends ConsumerWidget {
         ),
         Text(
           post.description,
-          style: AppText.body(size: 15, color: AppColors.mist).copyWith(height: 1.55),
+          style: AppText.body(size: 15, color: context.colors.textSecondary).copyWith(height: 1.55),
         ),
         const ComingSoonNote('Save, download and sleep timer come with the player.'),
       ],
