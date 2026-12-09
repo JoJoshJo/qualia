@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/format.dart';
+import '../../../core/motion/hero_cover.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/photo_card.dart';
+import '../data/audio_post.dart';
+
+void openAudio(BuildContext context, AudioPost p) =>
+    context.push(Routes.audio(p.id), extra: p);
+
+/// Big photo card: "New from Stan" on Home.
+class AudioCard extends StatelessWidget {
+  const AudioCard({super.key, required this.post});
+
+  final AudioPost post;
+
+  @override
+  Widget build(BuildContext context) {
+    return PhotoCard(
+      imageAsset: post.coverAsset,
+      heroTag: HeroTags.audio(post.id),
+      eyebrow: '${post.category.label} · ${Format.relative(post.publishedAt)}',
+      title: post.title,
+      subtitle: '${post.authorName} · ${Format.duration(post.durationSec)}',
+      height: 210,
+      trailing: const GoldPlayIcon(),
+      onTap: () => openAudio(context, post),
+    );
+  }
+}
+
+/// Row for Stan's audio list.
+class AudioRow extends StatelessWidget {
+  const AudioRow({super.key, required this.post});
+
+  final AudioPost post;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(10),
+      radius: 20,
+      onTap: () => openAudio(context, post),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 60,
+            child: HeroCover(
+              tag: HeroTags.audio(post.id),
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(post.coverAsset, fit: BoxFit.cover),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(post.title, style: AppText.body(size: 14, weight: FontWeight.w500)),
+                const SizedBox(height: 3),
+                Text(
+                  '${post.category.label} · ${Format.duration(post.durationSec)}',
+                  style: AppText.sub(),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.play_circle_outline_rounded, color: AppColors.accent, size: 28),
+        ],
+      ),
+    );
+  }
+}

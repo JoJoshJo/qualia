@@ -12,8 +12,13 @@ class AppShell extends StatelessWidget {
 
   static const _items = [
     GlassNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
-    GlassNavItem(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Explore'),
-    GlassNavItem(icon: Icons.people_outline, activeIcon: Icons.people, label: 'Community'),
+    GlassNavItem(icon: Icons.podcasts_outlined, activeIcon: Icons.podcasts, label: 'Podcast'),
+    GlassNavItem(
+      icon: Icons.self_improvement_outlined,
+      activeIcon: Icons.self_improvement,
+      label: 'Meditate',
+    ),
+    GlassNavItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book, label: 'Book club'),
     GlassNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
   ];
 

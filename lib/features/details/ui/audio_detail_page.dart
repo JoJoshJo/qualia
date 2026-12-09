@@ -1,0 +1,64 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format.dart';
+import '../../../core/motion/hero_cover.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/gold_button.dart';
+import '../../../core/widgets/layout.dart';
+import '../../../core/widgets/qualia_pill.dart';
+import '../../audio/data/audio_post.dart';
+import '../../audio/data/audio_repository.dart';
+
+/// Placeholder page for one of Stan's audio posts.
+class AudioDetailPage extends ConsumerWidget {
+  const AudioDetailPage({super.key, required this.id, this.initial});
+
+  final String id;
+  final AudioPost? initial;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final post = initial ?? ref.watch(audioPostProvider(id)).value;
+    if (post == null) return const DetailScaffold(children: []);
+
+    return DetailScaffold(
+      fullBleedHeader: true,
+      header: HeroCover(
+        tag: HeroTags.audio(post.id),
+        borderRadius: BorderRadius.zero,
+        child: Image.asset(post.coverAsset, fit: BoxFit.cover),
+      ),
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: QualiaPill(label: post.category.label, active: true),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(post.title, style: AppText.display(size: 32)),
+            const SizedBox(height: 6),
+            Text(
+              '${post.authorName} · ${Format.duration(post.durationSec)} · '
+              '${Format.shortDate(post.publishedAt)}',
+              style: AppText.body(size: 13, color: AppColors.mist),
+            ),
+          ],
+        ),
+        GoldButton(
+          label: 'Play',
+          icon: Icons.play_arrow_rounded,
+          expand: true,
+          onPressed: () => showComingSoon(context, 'Playback arrives with the audio player.'),
+        ),
+        Text(
+          post.description,
+          style: AppText.body(size: 15, color: AppColors.mist).copyWith(height: 1.55),
+        ),
+        const ComingSoonNote('Save, download and sleep timer come with the player.'),
+      ],
+    );
+  }
+}

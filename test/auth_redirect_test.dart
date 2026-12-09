@@ -13,7 +13,7 @@ void main() {
     String? go(String location, {bool signedIn = false, bool onboarded = false}) =>
         authRedirect(location: location, signedIn: signedIn, onboarded: onboarded);
 
-    const tabs = [Routes.home, Routes.explore, Routes.community, Routes.profile];
+    final tabs = [...Routes.tabs, Routes.episode('ep-24'), Routes.breathe];
 
     test('signed out: app screens go to /welcome', () {
       for (final tab in [...tabs, Routes.onboarding]) {

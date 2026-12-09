@@ -2,14 +2,25 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/audio/data/audio_post.dart';
 import '../../features/auth/data/session.dart';
 import '../../features/auth/ui/email_auth_screen.dart';
 import '../../features/auth/ui/welcome_screen.dart';
-import '../../features/community/ui/community_screen.dart';
-import '../../features/explore/ui/explore_screen.dart';
+import '../../features/book_club/data/book_club_models.dart';
+import '../../features/book_club/ui/book_club_screen.dart';
+import '../../features/details/ui/audio_detail_page.dart';
+import '../../features/details/ui/book_detail_page.dart';
+import '../../features/details/ui/episode_detail_page.dart';
+import '../../features/details/ui/meditate_pages.dart';
+import '../../features/details/ui/thread_detail_page.dart';
 import '../../features/home/ui/home_screen.dart';
+import '../../features/meditate/ui/meditate_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
+import '../../features/podcast/data/episode.dart';
+import '../../features/podcast/ui/podcast_screen.dart';
 import '../../features/profile/ui/profile_screen.dart';
+import '../motion/fade_through_branches.dart';
+import '../motion/page_transitions.dart';
 import '../widgets/app_shell.dart';
 import 'auth_redirect.dart';
 import 'routes.dart';
@@ -17,6 +28,14 @@ import 'routes.dart';
 export 'routes.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// A detail route: fade-and-rise page over the tabs (root navigator).
+GoRoute _detail(String path, Widget Function(GoRouterState s) build) => GoRoute(
+      path: path,
+      pageBuilder: (context, state) => fadeRisePage(state: state, child: build(state)),
+    );
+
+T? _extra<T>(GoRouterState s) => s.extra is T ? s.extra as T : null;
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Re-run redirects whenever sign-in / onboarding state changes.
@@ -37,32 +56,58 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
-      GoRoute(
-        path: Routes.signUp,
-        builder: (_, _) => const EmailAuthScreen(mode: EmailAuthMode.signUp),
-      ),
-      GoRoute(
-        path: Routes.logIn,
-        builder: (_, _) => const EmailAuthScreen(mode: EmailAuthMode.logIn),
-      ),
+      _detail(Routes.signUp, (_) => const EmailAuthScreen(mode: EmailAuthMode.signUp)),
+      _detail(Routes.logIn, (_) => const EmailAuthScreen(mode: EmailAuthMode.logIn)),
       GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingScreen()),
-      StatefulShellRoute.indexedStack(
+
+      StatefulShellRoute(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
+        navigatorContainerBuilder: (context, shell, children) =>
+            FadeThroughBranches(currentIndex: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: Routes.explore, builder: (_, _) => const ExploreScreen()),
+            GoRoute(path: Routes.podcast, builder: (_, _) => const PodcastScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: Routes.community, builder: (_, _) => const CommunityScreen()),
+            GoRoute(path: Routes.meditate, builder: (_, _) => const MeditateScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.bookClub, builder: (_, _) => const BookClubScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen()),
           ]),
         ],
       ),
+
+      // Detail pages, pushed over the tab bar.
+      _detail('/episode/:id', (s) => EpisodeDetailPage(
+            id: s.pathParameters['id']!,
+            initial: _extra<Episode>(s),
+          )),
+      _detail('/audio/:id', (s) => AudioDetailPage(
+            id: s.pathParameters['id']!,
+            initial: _extra<AudioPost>(s),
+          )),
+      _detail('/book/:id', (s) => BookDetailPage(
+            id: s.pathParameters['id']!,
+            initial: _extra<Book>(s),
+          )),
+      _detail('/thread/:id', (s) => ThreadDetailPage(
+            id: s.pathParameters['id']!,
+            initial: _extra<ClubThread>(s),
+          )),
+      _detail('/sound/:id', (s) => SoundDetailPage(id: s.pathParameters['id']!)),
+      _detail(Routes.breathe, (_) => const BreathePage()),
+      _detail(Routes.sounds, (_) => const SoundsPage()),
+      _detail(Routes.stanAudio, (_) => const StanAudioPage()),
+      _detail(Routes.sleep, (_) => PlaceholderPage.sleep()),
+      _detail(Routes.plan, (_) => PlaceholderPage.plan()),
+      _detail(Routes.vote, (_) => PlaceholderPage.vote()),
+      _detail(Routes.recommend, (_) => PlaceholderPage.recommend()),
     ],
   );
   ref.onDispose(() {

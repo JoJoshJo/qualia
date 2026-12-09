@@ -1,29 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/motion/hero_cover.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/glass_bottom_nav.dart';
-import '../../../core/widgets/glass_card.dart';
-import '../../../core/widgets/photo_card.dart';
-import '../../../core/widgets/qualia_pill.dart';
+import '../../../core/widgets/gold_blob.dart';
+import '../../../core/widgets/layout.dart';
+import '../../audio/data/audio_repository.dart';
+import '../../audio/ui/audio_tiles.dart';
 import '../../auth/data/session.dart';
-import '../../journeys/data/journey_repository.dart';
+import '../../book_club/data/book_club_repository.dart';
+import '../../book_club/ui/book_club_tiles.dart';
+import '../../meditate/data/meditate_catalog.dart';
+import '../../podcast/data/podcast_repository.dart';
+import '../../podcast/ui/episode_tiles.dart';
 
-/// Placeholder Home: greeting, category pills, featured journey from the mock repo.
-class HomeScreen extends ConsumerStatefulWidget {
+/// Home: greeting, quick bubbles, latest episode, newest from Stan,
+/// this month's book. Everything taps through with a Hero.
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  static const _categories = ['All', 'Meditate', 'Walks', 'Soundscapes', 'Groups'];
-  int _selected = 0;
-
-  String get _greeting {
+  static String _greeting() {
     final h = DateTime.now().hour;
     if (h < 12) return 'Good morning';
     if (h < 18) return 'Good afternoon';
@@ -31,89 +30,151 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final featured = ref.watch(featuredJourneyProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
     final firstName = ref.watch(sessionProvider.select((s) => s.profile?.firstName));
-    final greeting = firstName == null ? _greeting : '$_greeting, $firstName';
+    final episode = ref.watch(latestEpisodeProvider);
+    final audio = ref.watch(newestAudioProvider);
+    final month = ref.watch(clubMonthProvider);
+    final poll = ref.watch(activePollProvider).value;
 
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          GlassBottomNav.barHeight + GlassBottomNav.margin * 2 +
-              MediaQuery.paddingOf(context).bottom,
+    return TabScrollView(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              firstName == null ? _greeting() : '${_greeting()}, $firstName',
+              style: AppText.sub(),
+            ),
+            const SizedBox(height: 4),
+            Text('What would help\nyou today?', style: AppText.display()),
+          ],
         ),
-        children: [
-          Text(greeting, style: AppText.sub()),
-          const SizedBox(height: 4),
-          Text('What are you\nexploring today?', style: AppText.display()),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 34,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (_, i) => QualiaPill(
-                label: _categories[i],
-                active: i == _selected,
-                onTap: () => setState(() => _selected = i),
+        const _QuickBubbles(),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SectionLabel('Latest episode'),
+            AsyncSlot(
+              value: episode,
+              height: 116,
+              builder: (e) => e == null ? const SizedBox.shrink() : EpisodeCard(episode: e),
+            ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SectionLabel('New from Stan'),
+            AsyncSlot(
+              value: audio,
+              height: 210,
+              builder: (p) => p == null ? const SizedBox.shrink() : AudioCard(post: p),
+            ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SectionLabel('Book club'),
+            AsyncSlot(
+              value: month,
+              height: 140,
+              builder: (m) => MonthBookCard(
+                month: m,
+                footer: poll == null
+                    ? null
+                    : const GoldChip('Vote open for next month', icon: Icons.how_to_vote_outlined),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text('Featured journey', style: AppText.sub()),
-          const SizedBox(height: 8),
-          featured.when(
-            data: (j) => j == null
-                ? const SizedBox.shrink()
-                : PhotoCard(
-                    imageAsset: j.coverAsset,
-                    title: j.title,
-                    subtitle: '${j.daysCount} days · ${j.audioCount} audio',
-                    height: 230,
-                    trailing: const _GoldPlayIcon(),
-                  ),
-            loading: () => const SizedBox(
-              height: 230,
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (e, _) => Text('Could not load: $e', style: AppText.sub()),
-          ),
-          const SizedBox(height: 16),
-          GlassCard(
-            child: Row(
-              children: [
-                const Icon(Icons.auto_awesome, color: AppColors.accent),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'More of Home is on its way: continue listening, creators you follow, live events.',
-                    style: AppText.sub(size: 13),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }
 
-class _GoldPlayIcon extends StatelessWidget {
-  const _GoldPlayIcon();
+/// Breathe / Rain / Ocean / Sleep: circles that grow into their pages.
+class _QuickBubbles extends StatelessWidget {
+  const _QuickBubbles();
+
+  static const _size = 68.0;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: const BoxDecoration(gradient: AppGradients.gold, shape: BoxShape.circle),
-      child: const Icon(Icons.play_arrow_rounded, color: AppColors.base),
+    final rain = MeditateCatalog.sound('rain')!;
+    final ocean = MeditateCatalog.sound('ocean')!;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _QuickBubble(
+          label: 'Breathe',
+          onTap: () => context.push(Routes.breathe),
+          child: const HeroCover(
+            tag: HeroTags.breathe,
+            clip: false,
+            child: GoldBlob(size: _size),
+          ),
+        ),
+        _QuickBubble(
+          label: rain.name,
+          onTap: () => context.push(Routes.sound(rain.id)),
+          child: _photoCircle(HeroTags.sound(rain.id), rain.imageAsset),
+        ),
+        _QuickBubble(
+          label: ocean.name,
+          onTap: () => context.push(Routes.sound(ocean.id)),
+          child: _photoCircle(HeroTags.sound(ocean.id), ocean.imageAsset),
+        ),
+        _QuickBubble(
+          label: 'Sleep',
+          onTap: () => context.push(Routes.sleep),
+          child: _photoCircle(HeroTags.sleep, MeditateCatalog.sound('night')!.imageAsset),
+        ),
+      ],
+    );
+  }
+
+  static Widget _photoCircle(Object tag, String asset) => DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.glassBorder, width: 1.5),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(1.5),
+          child: HeroCover(
+            tag: tag,
+            shape: BoxShape.circle,
+            child: Image.asset(asset, fit: BoxFit.cover),
+          ),
+        ),
+      );
+}
+
+class _QuickBubble extends StatelessWidget {
+  const _QuickBubble({required this.label, required this.onTap, required this.child});
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          children: [
+            SizedBox.square(dimension: _QuickBubbles._size, child: child),
+            const SizedBox(height: 8),
+            Text(label, style: AppText.body(size: 12, weight: FontWeight.w500, color: AppColors.mist)),
+          ],
+        ),
+      ),
     );
   }
 }

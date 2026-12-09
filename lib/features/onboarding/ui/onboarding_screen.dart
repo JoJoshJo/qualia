@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_gradients.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/validators.dart';
 import '../../../core/widgets/glass_icon_button.dart';
 import '../../../core/widgets/gold_button.dart';
@@ -78,10 +79,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _back() async {
     if (_step > 0) {
       _goTo(_step - 1);
-    } else {
-      // Leaving the first step goes back to the welcome screen.
-      await ref.read(sessionProvider.notifier).signOut();
+      return;
     }
+    // Leaving the first step signs out, so ask first.
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out and go back?'),
+        content: const Text('You\'ll return to the welcome screen and can sign in again.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Stay', style: AppText.body(color: AppColors.mist)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (ok ?? false) await ref.read(sessionProvider.notifier).signOut();
   }
 
   Future<void> _next() async {

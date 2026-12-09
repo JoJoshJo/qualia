@@ -9,9 +9,26 @@ abstract final class Routes {
 
   // Tabs
   static const home = '/';
-  static const explore = '/explore';
-  static const community = '/community';
+  static const podcast = '/podcast';
+  static const meditate = '/meditate';
+  static const bookClub = '/book-club';
   static const profile = '/profile';
+
+  static const tabs = [home, podcast, meditate, bookClub, profile];
+
+  // Detail pages (pushed over the tabs)
+  static String episode(String id) => '/episode/$id';
+  static String audio(String id) => '/audio/$id';
+  static String book(String id) => '/book/$id';
+  static String thread(String id) => '/thread/$id';
+  static String sound(String id) => '/sound/$id';
+  static const breathe = '/breathe';
+  static const sleep = '/sleep';
+  static const sounds = '/sounds';
+  static const stanAudio = '/stan';
+  static const plan = '/plan';
+  static const vote = '/vote';
+  static const recommend = '/recommend';
 
   static const authRoutes = {welcome, signUp, logIn};
 }

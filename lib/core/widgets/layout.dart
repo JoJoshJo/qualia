@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../motion/stagger.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import 'glass_bottom_nav.dart';
+import 'glass_card.dart';
+import 'glass_icon_button.dart';
+import 'qualia_background.dart';
+
+/// Scrolling page for a tab: safe area on top, room for the floating nav at
+/// the bottom, and a staggered entrance for each child.
+class TabScrollView extends StatelessWidget {
+  const TabScrollView({super.key, required this.children, this.gap = 22});
+
+  final List<Widget> children;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: StaggerScope(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            GlassBottomNav.barHeight + GlassBottomNav.margin * 2 +
+                MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            for (final (i, child) in children.indexed)
+              Padding(
+                padding: EdgeInsets.only(bottom: i == children.length - 1 ? 0 : gap),
+                child: StaggerItem(index: i, child: child),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Detail page: optional header (usually a Hero cover), a back button, and
+/// staggered content.
+class DetailScaffold extends StatelessWidget {
+  const DetailScaffold({
+    super.key,
+    required this.children,
+    this.header,
+    this.fullBleedHeader = false,
+    this.headerHeight = 360,
+  });
+
+  /// Shown full-width at the top ([fullBleedHeader]) or centred.
+  final Widget? header;
+  final bool fullBleedHeader;
+  final double headerHeight;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final content = [
+      for (final (i, child) in children.indexed)
+        Padding(
+          padding: EdgeInsets.only(bottom: i == children.length - 1 ? 0 : 18),
+          child: StaggerItem(index: i, child: child),
+        ),
+    ];
+
+    return QualiaBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Stack(
+          children: [
+            StaggerScope(
+              child: ListView(
+                padding: EdgeInsets.only(bottom: 40 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  if (header != null && fullBleedHeader)
+                    SizedBox(
+                      height: headerHeight + top,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          header!,
+                          // Fade into the page (outside the Hero, so it doesn't fly).
+                          const IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0x661B2A41),
+                                    Color(0x001B2A41),
+                                    Color(0x001B2A41),
+                                    Color(0xF21B2A41),
+                                  ],
+                                  stops: [0, 0.25, 0.55, 1],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (header != null)
+                    Padding(
+                      padding: EdgeInsets.only(top: top + 68, bottom: 8),
+                      child: Center(child: header),
+                    )
+                  else
+                    SizedBox(height: top + 68),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: content,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 16,
+              top: top + 8,
+              child: GlassIconButton(
+                icon: Icons.arrow_back_rounded,
+                tooltip: 'Back',
+                onPressed: () => context.pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small muted heading above a section.
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Expanded(child: Text(text, style: AppText.sub(size: 13))),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// Renders an [AsyncValue]: a glass placeholder of [height] while loading.
+class AsyncSlot<T> extends StatelessWidget {
+  const AsyncSlot({super.key, required this.value, required this.builder, this.height = 96});
+
+  final AsyncValue<T> value;
+  final Widget Function(T data) builder;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (value) {
+      AsyncData(:final value) => builder(value),
+      AsyncError(:final error) => GlassCard(
+          child: Text('Couldn\'t load this: $error', style: AppText.sub()),
+        ),
+      _ => GlassCard(padding: EdgeInsets.zero, child: SizedBox(height: height)),
+    };
+  }
+}
+
+/// Note that a feature is still on its way (shown on placeholder pages).
+class ComingSoonNote extends StatelessWidget {
+  const ComingSoonNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          const Icon(Icons.auto_awesome, color: AppColors.accent, size: 20),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: AppText.sub(size: 13))),
+        ],
+      ),
+    );
+  }
+}
+
+void showComingSoon(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
