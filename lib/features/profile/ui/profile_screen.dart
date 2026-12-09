@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/glass_bottom_nav.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/qualia_avatar.dart';
+import '../../../core/widgets/qualia_pill.dart';
+import '../../auth/data/app_user.dart';
+import '../../auth/data/session.dart';
+
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+          'Your profile and interests are only stored on this phone for now, '
+          'so signing out clears them.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Cancel', style: AppText.body(color: AppColors.mist)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (ok ?? false) {
+      // The router redirect returns us to /welcome.
+      await ref.read(sessionProvider.notifier).signOut();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+    final profile = session.profile;
+    final user = session.user;
+    if (profile == null || user == null) return const SizedBox.shrink();
+
+    final method = switch (user.method) {
+      SignInMethod.apple => 'Apple',
+      SignInMethod.google => 'Google',
+      SignInMethod.email => 'email',
+    };
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          24,
+          20,
+          GlassBottomNav.barHeight + GlassBottomNav.margin * 2 +
+              MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          Center(
+            child: QualiaAvatar(photo: profile.photo, name: profile.displayName, size: 104),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            profile.displayName,
+            textAlign: TextAlign.center,
+            style: AppText.display(size: 30),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '@${profile.username}',
+            textAlign: TextAlign.center,
+            style: AppText.body(size: 14, color: AppColors.mist),
+          ),
+          const SizedBox(height: 28),
+          Text('Interests', style: AppText.sub()),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 8,
+            children: [
+              for (final interest in profile.interests) QualiaPill(label: interest, active: true),
+            ],
+          ),
+          const SizedBox(height: 28),
+          Text('Account', style: AppText.sub()),
+          const SizedBox(height: 10),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                const Icon(Icons.verified_user_outlined, color: AppColors.accent),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Signed in with $method', style: AppText.body(weight: FontWeight.w500)),
+                      if (user.email != null) Text(user.email!, style: AppText.sub()),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            onTap: () => _confirmSignOut(context, ref),
+            child: Row(
+              children: [
+                const Icon(Icons.logout_rounded, color: AppColors.error),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Sign out',
+                    style: AppText.body(weight: FontWeight.w500, color: AppColors.error),
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.mist),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

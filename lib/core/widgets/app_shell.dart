@@ -1,0 +1,40 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'glass_bottom_nav.dart';
+import 'qualia_background.dart';
+
+/// Tab shell: themed background behind every tab + floating glass nav.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  static const _items = [
+    GlassNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
+    GlassNavItem(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Explore'),
+    GlassNavItem(icon: Icons.people_outline, activeIcon: Icons.people, label: 'Community'),
+    GlassNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return QualiaBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        // Content scrolls behind the floating glass bar.
+        extendBody: true,
+        body: navigationShell,
+        bottomNavigationBar: GlassBottomNav(
+          items: _items,
+          currentIndex: navigationShell.currentIndex,
+          onTap: (i) => navigationShell.goBranch(
+            i,
+            // Tapping the active tab returns to its root.
+            initialLocation: i == navigationShell.currentIndex,
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qualia screens</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1B2A41;--slate:#2E4459;--gold:#D9B26F;--cream:#F4EFE6;--mist:#CCD6E0;--ring:#4A6680}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0e1520;font-family:Inter,system-ui,sans-serif;color:var(--cream);min-height:100vh;display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start;padding:40px 16px}
+.wrap{text-align:center}
+.cap{font-size:13px;color:#8a97a8;margin-top:12px;letter-spacing:.04em}
+.ph{width:300px;height:640px;border-radius:44px;overflow:hidden;position:relative;padding:18px 18px 16px;border:6px solid #05080d;box-shadow:0 30px 80px rgba(0,0,0,.55);
+ background:radial-gradient(120% 70% at 80% 0%,rgba(217,178,111,.28),transparent 55%),radial-gradient(90% 60% at 0% 100%,rgba(74,102,128,.55),transparent 60%),linear-gradient(170deg,#22344f 0%,#1B2A41 45%,#121d2e 100%)}
+.sb{display:flex;justify-content:space-between;font-size:12px;color:var(--mist);font-weight:500;margin-bottom:16px}
+.serif{font-family:Fraunces,Georgia,serif;font-weight:300}
+.h{font-size:27px;line-height:1.12;letter-spacing:-.01em}
+.sub{font-size:12px;color:var(--mist);opacity:.85}
+.pills{display:flex;gap:6px;margin:14px 0}
+.pill{font-size:11px;padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:var(--mist);backdrop-filter:blur(10px)}
+.pill.on{background:linear-gradient(135deg,#ecc988,#c99a4f);color:#1B2A41;border-color:transparent;font-weight:500}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:24px}
+.blob{border-radius:50%;position:relative;
+ background:radial-gradient(circle at 32% 28%,#fff6dc 0%,#f1d39a 14%,#D9B26F 38%,#a8803f 68%,#5c4220 100%);
+ box-shadow:inset -14px -18px 30px rgba(40,25,5,.55),inset 10px 12px 20px rgba(255,255,255,.35),0 25px 50px rgba(217,178,111,.25);
+ animation:breathe 6s ease-in-out infinite}
+.blob::after{content:"";position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(217,178,111,.25),transparent 60%);z-index:-1}
+.orb2{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9bfd6,#4A6680 55%,#1f3045 100%);box-shadow:inset -6px -8px 14px rgba(0,0,0,.45)}
+@keyframes breathe{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.07) rotate(6deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:18px}
+.ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.gold{background:linear-gradient(135deg,#ecc988,#c99a4f);color:#1B2A41}
+.nav{position:absolute;left:16px;right:16px;bottom:16px;display:flex;justify-content:space-around;padding:12px;border-radius:26px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--gold);margin:4px auto 0}
+.cta{background:linear-gradient(135deg,#f0d08f,#c99a4f);color:#1B2A41;text-align:center;font-weight:600;font-size:14px;border-radius:24px;padding:14px;box-shadow:0 10px 30px rgba(217,178,111,.35)}
+.photo{height:96px;border-radius:18px;background:radial-gradient(60% 80% at 70% 30%,rgba(217,178,111,.55),transparent 60%),linear-gradient(200deg,#55708d,#2E4459 50%,#1a2638);position:relative;overflow:hidden}
+.photo::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-30px;height:70px;border-radius:50%;background:#16233a}
+.photo::after{content:"";position:absolute;left:30%;bottom:-10px;width:120px;height:60px;border-radius:50%;background:#1d2d47}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body>
+
+<!-- HOME -->
+<div class="wrap"><div class="ph">
+ <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="sub">Good evening, J</div>
+ <div class="h serif" style="margin-top:4px">What are you<br>exploring today?</div>
+ <div class="pills"><span class="pill on">All</span><span class="pill">Meditate</span><span class="pill">Walks</span><span class="pill">Groups</span></div>
+ <div class="glass" style="padding:16px;position:relative;height:230px;overflow:hidden">
+  <div class="sub">Featured journey</div>
+  <div class="blob" style="width:120px;height:120px;margin:14px auto 0"></div>
+  <div class="orb2" style="width:34px;height:34px;right:28px;top:40px;animation:float 5s ease-in-out infinite"></div>
+  <div class="orb2" style="width:18px;height:18px;left:34px;top:110px;animation:float 7s ease-in-out infinite"></div>
+  <div style="position:absolute;left:16px;right:16px;bottom:14px;display:flex;justify-content:space-between;align-items:end">
+   <div><div class="serif" style="font-size:20px">Who am I?</div><div class="sub">7 days · 12 audio</div></div>
+   <div class="ic gold">▶</div>
+  </div>
+ </div>
+ <div class="sub" style="margin:16px 0 8px">From creators</div>
+ <div class="photo"><div style="position:absolute;left:12px;top:12px;z-index:2"><div style="font-size:13px;font-weight:500">Sunset sit spot</div><div class="sub">Stan · 9 min</div></div></div>
+ <div class="nav glass">
+  <div style="color:var(--gold)"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><div class="dot"></div></div>
+  <svg class="i" viewBox="0 0 24 24" style="color:var(--mist)"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-4 1 2-5z"/></svg>
+  <svg class="i" viewBox="0 0 24 24" style="color:var(--mist)"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 20c0-2 1-4 4-4s3 2 3 4"/></svg>
+  <svg class="i" viewBox="0 0 24 24" style="color:var(--mist)"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+ </div>
+</div><div class="cap">Home</div></div>
+
+<!-- JOURNEY -->
+<div class="wrap"><div class="ph">
+ <div class="sb"><span>←</span><span>☆</span></div>
+ <div style="position:relative;height:170px">
+  <div class="blob" style="width:150px;height:150px;position:absolute;right:-20px;top:-10px"></div>
+  <div class="orb2" style="width:46px;height:46px;right:120px;top:90px;animation:float 6s ease-in-out infinite"></div>
+  <div style="position:absolute;left:0;bottom:0"><div class="h serif">Who<br>am I?</div></div>
+ </div>
+ <div class="sub" style="margin-top:6px">Identity, the self and consciousness</div>
+ <div class="pills"><span class="pill">7 days</span><span class="pill">12 audio</span><span class="pill">by Stan</span></div>
+ <div style="height:4px;background:rgba(255,255,255,.1);border-radius:4px;margin-bottom:14px"><div style="width:28%;height:4px;border-radius:4px;background:linear-gradient(90deg,#c99a4f,#f0d08f);box-shadow:0 0 12px rgba(217,178,111,.7)"></div></div>
+ <div class="row glass" style="border-color:rgba(217,178,111,.6)"><div class="ic gold">❚❚</div><div><div style="font-size:13px">Day 2 · Meditation</div><div class="sub">12 min · now</div></div></div>
+ <div class="row glass"><div class="ic" style="background:rgba(217,178,111,.15);color:var(--gold)">✓</div><div><div style="font-size:13px">Day 1 · Podcast</div><div class="sub">Done</div></div></div>
+ <div class="row glass" style="opacity:.5"><div class="ic" style="background:rgba(255,255,255,.08)">🔒︎</div><div><div style="font-size:13px">Day 3 · Qualia walk</div><div class="sub">Opens tomorrow</div></div></div>
+ <div style="position:absolute;left:18px;right:18px;bottom:18px" class="cta">Continue day 2</div>
+</div><div class="cap">Journey</div></div>
+
+<!-- PLAYER -->
+<div class="wrap"><div class="ph" style="background:radial-gradient(70% 45% at 50% 42%,rgba(217,178,111,.35),transparent 70%),linear-gradient(175deg,#2a3f5c,#1B2A41 55%,#0f1828)">
+ <div class="sb"><span>⌄</span><span>···</span></div>
+ <div class="sub" style="text-align:center">Day 2 · Who am I?</div>
+ <div class="serif" style="font-size:24px;text-align:center;margin-top:4px">Watching the watcher</div>
+ <div style="position:relative;height:270px;display:flex;align-items:center;justify-content:center">
+  <div style="position:absolute;width:250px;height:250px;border-radius:50%;border:1px solid rgba(204,214,224,.12)"></div>
+  <div style="position:absolute;width:200px;height:200px;border-radius:50%;border:1px solid rgba(204,214,224,.2)"></div>
+  <div class="blob" style="width:150px;height:150px"></div>
+ </div>
+ <div class="serif" style="text-align:center;font-size:16px;color:var(--mist)">Breathe in…</div>
+ <div class="glass" style="position:absolute;left:16px;right:16px;bottom:16px;padding:16px">
+  <div style="display:flex;align-items:center;gap:2px;height:28px" id="wave"></div>
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mist);margin:6px 0 10px"><span>04:12</span><span>12:00</span></div>
+  <div style="display:flex;justify-content:center;align-items:center;gap:26px;color:var(--mist)">
+   <span>↺ 10</span><div class="ic gold" style="width:54px;height:54px;font-size:16px;box-shadow:0 0 30px rgba(217,178,111,.5)">❚❚</div><span>10 ↻</span>
+  </div>
+ </div>
+</div><div class="cap">Player</div></div>
+
+<script>
+const w=document.getElementById('wave');for(let i=0;i<46;i++){const b=document.createElement('div');const h=6+Math.abs(Math.sin(i*1.7)*16+Math.cos(i*.6)*6);b.style.cssText=`flex:1;height:${h}px;border-radius:2px;background:${i<16?'linear-gradient(#f0d08f,#c99a4f)':'rgba(204,214,224,.3)'}`;w.appendChild(b)}
+</script>
+</body></html>
