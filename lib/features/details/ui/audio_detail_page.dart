@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/layout.dart';
 import '../../../core/widgets/qualia_pill.dart';
 import '../../audio/data/audio_post.dart';
 import '../../audio/data/audio_repository.dart';
+import '../../player/data/playable.dart';
+import '../../player/ui/play_actions.dart';
 
 /// Placeholder page for one of Stan's audio posts.
 class AudioDetailPage extends ConsumerWidget {
@@ -46,17 +47,12 @@ class AudioDetailPage extends ConsumerWidget {
             ),
           ],
         ),
-        GoldButton(
-          label: 'Play',
-          icon: Icons.play_arrow_rounded,
-          expand: true,
-          onPressed: () => showComingSoon(context, 'Playback arrives with the audio player.'),
-        ),
+        PlayTrackButton(track: Playable.audio(post), coverTag: HeroTags.audio(post.id)),
         Text(
           post.description,
           style: AppText.body(size: 15, color: context.colors.textSecondary).copyWith(height: 1.55),
         ),
-        const ComingSoonNote('Save, download and sleep timer come with the player.'),
+        const ComingSoonNote('Save and download come with the audio library.'),
       ],
     );
   }

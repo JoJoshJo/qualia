@@ -11,6 +11,7 @@ const mockShow = PodcastShow(
 final mockEpisodes = <Episode>[
   Episode(
     id: 'ep-24',
+    audioAsset: MockAudio.sampleVoice,
     number: 24,
     title: 'What is it like to be you?',
     description: 'Stan explores the hard problem of consciousness and why your '
@@ -21,6 +22,7 @@ final mockEpisodes = <Episode>[
   ),
   Episode(
     id: 'ep-23',
+    audioAsset: MockAudio.sampleVoice,
     number: 23,
     title: 'The art of doing nothing',
     description: 'On rest, boredom and the quiet spaces where ideas arrive.',
@@ -30,6 +32,7 @@ final mockEpisodes = <Episode>[
   ),
   Episode(
     id: 'ep-22',
+    audioAsset: MockAudio.sampleVoice,
     number: 22,
     title: 'Who is the one who watches?',
     description: 'A conversation about the self, attention and the observer.',
@@ -39,6 +42,7 @@ final mockEpisodes = <Episode>[
   ),
   Episode(
     id: 'ep-21',
+    audioAsset: MockAudio.sampleVoice,
     number: 21,
     title: 'Wonder as a practice',
     description: 'Relearning how to be astonished by ordinary things.',
@@ -48,6 +52,7 @@ final mockEpisodes = <Episode>[
   ),
   Episode(
     id: 'ep-20',
+    audioAsset: MockAudio.sampleVoice,
     number: 20,
     title: 'Nature and the quiet mind',
     description: 'Why time outdoors changes the way we think and feel.',

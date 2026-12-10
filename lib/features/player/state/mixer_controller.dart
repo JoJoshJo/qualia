@@ -1,0 +1,132 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../meditate/data/meditate_catalog.dart';
+import '../audio/audio_backend.dart';
+
+class MixSound {
+  const MixSound(this.sound, this.volume);
+
+  final AmbientSound sound;
+
+  /// 0–1.
+  final double volume;
+}
+
+class MixerState {
+  const MixerState({this.sounds = const [], this.playing = false});
+
+  final List<MixSound> sounds;
+  final bool playing;
+
+  bool get isEmpty => sounds.isEmpty;
+  bool get isFull => sounds.length >= MixerController.maxSounds;
+  bool contains(String id) => sounds.any((s) => s.sound.id == id);
+  double? volumeOf(String id) => sounds.where((s) => s.sound.id == id).firstOrNull?.volume;
+
+  /// "Rain · Ocean".
+  String get title => sounds.map((s) => s.sound.name).join(' · ');
+}
+
+enum MixToggle { added, removed, full }
+
+/// Ambient sound mixer: up to three looping sounds with their own volume.
+/// Plays under a voice track if one is playing.
+class MixerController extends Notifier<MixerState> {
+  static const maxSounds = 3;
+  static const defaultVolume = 0.7;
+
+  AudioBackend get _backend => ref.read(audioBackendProvider);
+
+  @override
+  MixerState build() {
+    final backend = ref.watch(audioBackendProvider);
+    final subs = [
+      // The lock screen / headphones can pause and resume the mix.
+      backend.loopsPlaying.listen((p) {
+        if (p != state.playing) state = MixerState(sounds: state.sounds, playing: p && !state.isEmpty);
+      }),
+      backend.stopped.listen((_) => state = const MixerState()),
+    ];
+    ref.onDispose(() {
+      for (final s in subs) {
+        s.cancel();
+      }
+    });
+    return const MixerState();
+  }
+
+  /// Turn a sound on or off. Turning one on starts the mix. A fourth sound
+  /// is refused ([MixToggle.full]).
+  Future<MixToggle> toggle(String id) async {
+    if (state.contains(id)) {
+      await remove(id);
+      return MixToggle.removed;
+    }
+    if (state.isFull) return MixToggle.full;
+    final sound = MeditateCatalog.sound(id);
+    if (sound == null) return MixToggle.full;
+    state = MixerState(sounds: [...state.sounds, MixSound(sound, defaultVolume)], playing: true);
+    _describe();
+    await _backend.addLoop(id, sound.audioAsset, defaultVolume);
+    await _backend.playLoops();
+    return MixToggle.added;
+  }
+
+  /// Play just this sound (from a sound's own page).
+  Future<void> solo(String id) async {
+    for (final s in [...state.sounds]) {
+      if (s.sound.id != id) await remove(s.sound.id);
+    }
+    if (!state.contains(id)) {
+      await toggle(id);
+    } else {
+      await play();
+    }
+  }
+
+  Future<void> remove(String id) async {
+    if (!state.contains(id)) return;
+    final sounds = state.sounds.where((s) => s.sound.id != id).toList();
+    state = MixerState(sounds: sounds, playing: state.playing && sounds.isNotEmpty);
+    _describe();
+    await _backend.removeLoop(id);
+  }
+
+  Future<void> setVolume(String id, double volume) async {
+    if (!state.contains(id)) return;
+    final v = volume.clamp(0.0, 1.0);
+    state = MixerState(
+      sounds: [for (final s in state.sounds) s.sound.id == id ? MixSound(s.sound, v) : s],
+      playing: state.playing,
+    );
+    await _backend.setLoopVolume(id, v);
+  }
+
+  Future<void> play() async {
+    if (state.isEmpty) return;
+    state = MixerState(sounds: state.sounds, playing: true);
+    await _backend.playLoops();
+  }
+
+  Future<void> pause() async {
+    state = MixerState(sounds: state.sounds, playing: false);
+    await _backend.pauseLoops();
+  }
+
+  Future<void> togglePlay() => state.playing ? pause() : play();
+
+  Future<void> clear() async {
+    for (final s in [...state.sounds]) {
+      await remove(s.sound.id);
+    }
+  }
+
+  void _describe() => _backend.describeMix(
+        state.isEmpty ? null : state.title,
+        state.sounds.map((s) => s.sound.imageAsset).nonNulls.firstOrNull,
+      );
+}
+
+final mixerProvider = NotifierProvider<MixerController, MixerState>(MixerController.new);

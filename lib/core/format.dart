@@ -19,6 +19,15 @@ abstract final class Format {
     return m == 0 ? '$h h' : '$h h $m min';
   }
 
+  /// "04:12", or "1:02:09" past an hour.
+  static String clock(Duration d) {
+    final s = d.inSeconds.abs();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = s ~/ 3600;
+    final m = (s % 3600) ~/ 60;
+    return h > 0 ? '$h:${two(m)}:${two(s % 60)}' : '${two(m)}:${two(s % 60)}';
+  }
+
   /// "Today", "Yesterday", "3 days ago", else "8 Dec"
   static String relative(DateTime d, {DateTime? now}) {
     DateTime day(DateTime x) => DateTime(x.year, x.month, x.day);

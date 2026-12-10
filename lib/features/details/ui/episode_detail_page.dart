@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/layout.dart';
+import '../../player/data/playable.dart';
+import '../../player/ui/play_actions.dart';
 import '../../podcast/data/episode.dart';
 import '../../podcast/data/podcast_repository.dart';
 
@@ -46,17 +47,16 @@ class EpisodeDetailPage extends ConsumerWidget {
             Text(episode.title, textAlign: TextAlign.center, style: AppText.display(size: 28)),
           ],
         ),
-        GoldButton(
+        PlayTrackButton(
+          track: Playable.episode(episode),
+          coverTag: HeroTags.episode(episode.id),
           label: 'Play episode',
-          icon: Icons.play_arrow_rounded,
-          expand: true,
-          onPressed: () => showComingSoon(context, 'Playback arrives with the audio player.'),
         ),
         Text(
           episode.description,
           style: AppText.body(size: 15, color: context.colors.textSecondary).copyWith(height: 1.55),
         ),
-        const ComingSoonNote('Downloads, resume and lock-screen controls come with the player.'),
+        const ComingSoonNote('Downloads for offline listening come with the podcast feed.'),
       ],
     );
   }

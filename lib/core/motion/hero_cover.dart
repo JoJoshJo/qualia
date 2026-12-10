@@ -10,6 +10,9 @@ abstract final class HeroTags {
   static String sound(String id) => 'cover/sound/$id';
   static const breathe = 'cover/breathe';
   static const sleep = 'cover/sleep';
+
+  /// Mini player ↔ full player.
+  static const player = 'cover/player';
 }
 
 /// A cover image that grows from a list into a detail page.

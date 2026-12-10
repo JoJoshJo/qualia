@@ -17,6 +17,7 @@ class Episode {
     required this.imageAsset,
     required this.durationSec,
     required this.publishedAt,
+    required this.audioAsset,
   });
 
   /// RSS guid.
@@ -29,4 +30,7 @@ class Episode {
   final String imageAsset;
   final int durationSec;
   final DateTime publishedAt;
+
+  /// Bundled asset for now; audio_url from the feed later.
+  final String audioAsset;
 }

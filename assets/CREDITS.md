@@ -15,3 +15,15 @@
 - empty-1.jpg: Kevin Mueller, https://unsplash.com/photos/gGUiw8GNIFE
 - empty-2.jpg: Kevin Mueller, https://unsplash.com/photos/RQf6v7-kcoQ
 - empty-3.jpg: David Jorre, https://unsplash.com/photos/oQbLeq4nOek
+
+# Audio credits
+Ambient sounds: Pixabay Content License (free for commercial use, no attribution required; not to be redistributed standalone). Trimmed into seamless loops and volume-matched.
+- sounds/rain.m4a: dragon-studio, "Calming Rain Loop", https://pixabay.com/sound-effects/398653/
+- sounds/ocean.m4a: dragon-studio, "Soothing Ocean Waves", https://pixabay.com/sound-effects/372489/
+- sounds/forest.m4a: audiopapkin, "Forest Ambience", https://pixabay.com/sound-effects/296528/
+- sounds/night.m4a: freesound_community, "Night Cricket Ambience", https://pixabay.com/sound-effects/22484/
+- sounds/fire.m4a: soundreality, "Campfire Crackling Sound", https://pixabay.com/sound-effects/439573/
+- sounds/wind.m4a: storegraphic, "Soft Wind Leaves", https://pixabay.com/sound-effects/316393/
+
+TEST ONLY, REMOVE BEFORE LAUNCH (non-commercial license):
+- sample/sample-voice-breathing.m4a: Peter Morgan, "Three Minute Breathing Space", The Free Mindfulness Project (CC BY-NC-SA), https://www.freemindfulness.org/download

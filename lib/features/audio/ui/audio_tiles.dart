@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
@@ -7,19 +8,21 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/photo_card.dart';
+import '../../player/data/playable.dart';
+import '../../player/ui/play_actions.dart';
 import '../data/audio_post.dart';
 
 void openAudio(BuildContext context, AudioPost p) =>
     context.push(Routes.audio(p.id), extra: p);
 
 /// Big photo card: "New from Stan" on Home.
-class AudioCard extends StatelessWidget {
+class AudioCard extends ConsumerWidget {
   const AudioCard({super.key, required this.post});
 
   final AudioPost post;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return PhotoCard(
       imageAsset: post.coverAsset,
       heroTag: HeroTags.audio(post.id),
@@ -27,7 +30,10 @@ class AudioCard extends StatelessWidget {
       title: post.title,
       subtitle: '${post.authorName} · ${Format.duration(post.durationSec)}',
       height: 210,
-      trailing: const GoldPlayIcon(),
+      trailing: GoldPlayIcon(
+        label: 'Play ${post.title}',
+        onTap: () => playAndOpen(context, ref, Playable.audio(post), coverTag: HeroTags.audio(post.id)),
+      ),
       onTap: () => openAudio(context, post),
     );
   }

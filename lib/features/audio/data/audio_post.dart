@@ -20,6 +20,7 @@ class AudioPost {
     required this.coverAsset,
     required this.durationSec,
     required this.publishedAt,
+    required this.audioAsset,
     this.authorName = 'Stan',
   });
 
@@ -33,4 +34,7 @@ class AudioPost {
   final int durationSec;
   final DateTime publishedAt;
   final String authorName;
+
+  /// Bundled asset for now; audio_path in Storage later.
+  final String audioAsset;
 }

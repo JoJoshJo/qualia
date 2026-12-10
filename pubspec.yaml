@@ -39,6 +39,10 @@ dependencies:
   google_fonts: ^8.2.1
   shared_preferences: ^2.5.6
   image_picker: ^1.2.4
+  just_audio: ^0.10.6
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +69,9 @@ flutter:
   assets:
     - assets/images/photos/
     - assets/images/logo/
+    # Ambient loops (sounds/) and the test-only sample voice (sample/).
+    - assets/audio/sounds/
+    - assets/audio/sample/
     # Font files + OFL licenses. google_fonts finds the .ttf files here by
     # name (e.g. Inter-SemiBold.ttf), so it never downloads at runtime.
     - assets/fonts/

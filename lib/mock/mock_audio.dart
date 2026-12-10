@@ -4,6 +4,7 @@ import 'mock_assets.dart';
 final mockAudioPosts = <AudioPost>[
   AudioPost(
     id: 'a-watching-the-watcher',
+    audioAsset: MockAudio.sampleVoice,
     title: 'Watching the watcher',
     description: 'A guided meditation on noticing the one who notices.',
     category: AudioCategory.meditation,
@@ -13,6 +14,7 @@ final mockAudioPosts = <AudioPost>[
   ),
   AudioPost(
     id: 'a-sunset-sit-spot',
+    audioAsset: MockAudio.sampleVoice,
     title: 'Sunset sit spot',
     description: 'Sit somewhere outside and let the light change around you.',
     category: AudioCategory.meditation,
@@ -22,6 +24,7 @@ final mockAudioPosts = <AudioPost>[
   ),
   AudioPost(
     id: 'a-why-we-cant-rest',
+    audioAsset: MockAudio.sampleVoice,
     title: 'Why we can\'t rest',
     description: 'A short talk on stress, stillness and giving yourself permission.',
     category: AudioCategory.talk,
@@ -31,6 +34,7 @@ final mockAudioPosts = <AudioPost>[
   ),
   AudioPost(
     id: 'a-into-the-night',
+    audioAsset: MockAudio.sampleVoice,
     title: 'Into the night',
     description: 'A slow body scan to help you fall asleep.',
     category: AudioCategory.sleep,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/motion/hero_cover.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gold_blob.dart';
@@ -11,7 +13,9 @@ import '../../../mock/mock_assets.dart';
 import '../../audio/data/audio_repository.dart';
 import '../../audio/ui/audio_tiles.dart';
 import '../../meditate/data/meditate_catalog.dart';
+import '../../meditate/ui/mixer_widgets.dart';
 import '../../meditate/ui/sound_tiles.dart';
+import '../../player/state/mixer_controller.dart';
 
 /// Breathe: the gold blob grows in, then the three patterns.
 class BreathePage extends StatelessWidget {
@@ -67,21 +71,23 @@ class BreathePage extends StatelessWidget {
 }
 
 /// One ambient sound: the photo grows into a full-bleed header.
-class SoundDetailPage extends StatelessWidget {
+class SoundDetailPage extends ConsumerWidget {
   const SoundDetailPage({super.key, required this.id});
 
   final String id;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sound = MeditateCatalog.sound(id);
     if (sound == null) return const DetailScaffold(children: []);
+    final mix = ref.watch(mixerProvider);
+    final playing = mix.playing && mix.contains(id);
     return DetailScaffold(
       fullBleedHeader: true,
       header: HeroCover(
         tag: HeroTags.sound(sound.id),
         borderRadius: BorderRadius.zero,
-        child: Image.asset(sound.imageAsset, fit: BoxFit.cover),
+        child: SoundArt(sound: sound),
       ),
       children: [
         Column(
@@ -95,18 +101,37 @@ class SoundDetailPage extends StatelessWidget {
           ],
         ),
         GoldButton(
-          label: 'Play',
-          icon: Icons.play_arrow_rounded,
+          label: playing ? 'Pause' : 'Play',
+          icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
           expand: true,
-          onPressed: () => showComingSoon(context, 'Sounds arrive with the Meditate hub.'),
+          onPressed: () {
+            final ctrl = ref.read(mixerProvider.notifier);
+            playing ? ctrl.pause() : ctrl.solo(id);
+          },
         ),
-        const ComingSoonNote('Mix up to three sounds and set a timer, coming with the Meditate hub.'),
+        GlassCard(
+          padding: const EdgeInsets.all(16),
+          onTap: () => context.push(Routes.sounds),
+          child: Row(
+            children: [
+              Icon(Icons.tune_rounded, color: context.colors.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Mix up to three sounds and set a timer',
+                  style: AppText.body(weight: FontWeight.w500),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
+            ],
+          ),
+        ),
       ],
     );
   }
 }
 
-/// All ambient sounds.
+/// The sound mixer: up to three sounds at once, each with its own volume.
 class SoundsPage extends StatelessWidget {
   const SoundsPage({super.key});
 
@@ -115,15 +140,22 @@ class SoundsPage extends StatelessWidget {
     final w = (MediaQuery.sizeOf(context).width - 44 - 12) / 2;
     return DetailScaffold(
       children: [
-        Text('Sounds', style: AppText.display(size: 32)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sounds', style: AppText.display(size: 32)),
+            const SizedBox(height: 4),
+            Text('Mix up to three. Set a timer to drift off.', style: AppText.sub(context, size: 13)),
+          ],
+        ),
+        const MixCard(),
         Wrap(
           spacing: 12,
           runSpacing: 12,
           children: [
-            for (final s in MeditateCatalog.sounds) SoundTile(sound: s, width: w, height: w * 1.2),
+            for (final s in MeditateCatalog.sounds) MixTile(sound: s, width: w, height: w * 1.05),
           ],
         ),
-        const ComingSoonNote('Fire and wind, plus the mixer, come with the Meditate hub.'),
       ],
     );
   }

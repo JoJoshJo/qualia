@@ -24,3 +24,9 @@ abstract final class Photos {
   static const empty2 = '$_dir/empty-2.jpg';
   static const empty3 = '$_dir/empty-3.jpg';
 }
+
+/// Test-only audio. REMOVE BEFORE LAUNCH (non-commercial licence, see
+/// assets/CREDITS.md). Every mock episode and audio post plays this.
+abstract final class MockAudio {
+  static const sampleVoice = 'assets/audio/sample/sample-voice-breathing.m4a';
+}

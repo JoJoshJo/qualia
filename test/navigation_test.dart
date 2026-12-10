@@ -3,21 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qualia/app.dart';
 import 'package:qualia/core/storage/prefs.dart';
+import 'package:qualia/features/player/audio/audio_backend.dart';
 import 'package:qualia/features/auth/data/auth_repository.dart';
 import 'package:qualia/features/auth/data/session.dart';
 import 'package:qualia/features/profile/data/user_profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_audio_backend.dart';
 
 /// Signs in + onboards on mocked storage, then pumps the real app.
 Future<void> pumpSignedInApp(
   WidgetTester t, {
   bool reduceMotion = false,
   Map<String, Object> prefs = const {},
+  FakeAudioBackend? audio,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final store = await SharedPreferences.getInstance();
   final container = ProviderContainer(overrides: [
     sharedPreferencesProvider.overrideWithValue(store),
+    audioBackendProvider.overrideWithValue(audio ?? FakeAudioBackend()),
     authRepositoryProvider.overrideWithValue(MockAuthRepository(store, delay: Duration.zero)),
   ]);
   addTearDown(container.dispose);

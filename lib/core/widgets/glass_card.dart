@@ -30,25 +30,30 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final shape = BorderRadius.circular(radius);
-    return DecoratedBox(
-      // Shadow sits outside the clip.
-      decoration: BoxDecoration(borderRadius: shape, boxShadow: c.glassShadow),
-      child: ClipRRect(
-        borderRadius: shape,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Ink(
-              decoration: BoxDecoration(
-                gradient: c.glass,
-                borderRadius: shape,
-                border: Border.all(color: borderColor ?? c.glassBorder),
-              ),
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: shape,
-                child: Padding(padding: padding, child: child),
+    // A tappable card is its own node for screen readers, so buttons
+    // inside it (e.g. a play icon) keep their own action.
+    return Semantics(
+      container: onTap != null,
+      child: DecoratedBox(
+        // Shadow sits outside the clip.
+        decoration: BoxDecoration(borderRadius: shape, boxShadow: c.glassShadow),
+        child: ClipRRect(
+          borderRadius: shape,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: c.glass,
+                  borderRadius: shape,
+                  border: Border.all(color: borderColor ?? c.glassBorder),
+                ),
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: shape,
+                  child: Padding(padding: padding, child: child),
+                ),
               ),
             ),
           ),

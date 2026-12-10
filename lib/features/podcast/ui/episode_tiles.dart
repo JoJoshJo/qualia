@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
@@ -7,19 +8,21 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/photo_card.dart';
+import '../../player/data/playable.dart';
+import '../../player/ui/play_actions.dart';
 import '../data/episode.dart';
 
 void openEpisode(BuildContext context, Episode e) =>
     context.push(Routes.episode(e.id), extra: e);
 
 /// Large card: "Latest episode" on Home.
-class EpisodeCard extends StatelessWidget {
+class EpisodeCard extends ConsumerWidget {
   const EpisodeCard({super.key, required this.episode});
 
   final Episode episode;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return GlassCard(
       padding: const EdgeInsets.all(12),
       onTap: () => openEpisode(context, episode),
@@ -55,7 +58,15 @@ class EpisodeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const GoldPlayIcon(),
+          GoldPlayIcon(
+            label: 'Play ${episode.title}',
+            onTap: () => playAndOpen(
+              context,
+              ref,
+              Playable.episode(episode),
+              coverTag: HeroTags.episode(episode.id),
+            ),
+          ),
         ],
       ),
     );

@@ -62,18 +62,26 @@ class PhotoCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (eyebrow != null) ...[
-                          Text(eyebrow!, style: AppText.body(size: 12, color: AppColors.onPhotoSecondary)),
+                          Text(
+                            eyebrow!,
+                            style: AppText.body(size: 12, color: AppColors.onPhotoSecondary),
+                          ),
                           const SizedBox(height: 2),
                         ],
                         Text(title, style: AppText.display(size: 21, color: AppColors.onPhoto)),
                         if (subtitle != null) ...[
                           const SizedBox(height: 2),
-                          Text(subtitle!, style: AppText.body(size: 12, color: AppColors.onPhotoSecondary)),
+                          Text(
+                            subtitle!,
+                            style: AppText.body(size: 12, color: AppColors.onPhotoSecondary),
+                          ),
                         ],
                       ],
                     ),
                   ),
-                  ?trailing,
+                  // Placeholder; the real one sits above the tap layer below.
+                  if (trailing != null)
+                    ExcludeSemantics(child: Visibility.maintain(visible: false, child: trailing!)),
                 ],
               ),
             ),
@@ -81,6 +89,7 @@ class PhotoCard extends StatelessWidget {
               type: MaterialType.transparency,
               child: InkWell(onTap: onTap, borderRadius: _radius),
             ),
+            if (trailing != null) Positioned(right: 16, bottom: 14, child: trailing!),
           ],
         ),
       ),
@@ -90,12 +99,33 @@ class PhotoCard extends StatelessWidget {
 
 /// Small round gold play button.
 class GoldPlayIcon extends StatelessWidget {
-  const GoldPlayIcon({super.key, this.size = 40});
+  const GoldPlayIcon({super.key, this.size = 40, this.onTap, this.label = 'Play'});
 
   final double size;
 
+  /// Without it, the icon is decoration inside a tappable card.
+  final VoidCallback? onTap;
+  final String label;
+
   @override
   Widget build(BuildContext context) {
+    final icon = _icon(context);
+    if (onTap == null) return icon;
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        // Bigger touch target than the 40 px circle.
+        child: Padding(padding: const EdgeInsets.all(4), child: icon),
+      ),
+    );
+  }
+
+  Widget _icon(BuildContext context) {
     return Container(
       width: size,
       height: size,

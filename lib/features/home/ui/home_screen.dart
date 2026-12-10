@@ -118,17 +118,17 @@ class _QuickBubbles extends StatelessWidget {
         _QuickBubble(
           label: rain.name,
           onTap: () => context.push(Routes.sound(rain.id)),
-          child: _photoCircle(context, HeroTags.sound(rain.id), rain.imageAsset),
+          child: _photoCircle(context, HeroTags.sound(rain.id), rain.imageAsset!),
         ),
         _QuickBubble(
           label: ocean.name,
           onTap: () => context.push(Routes.sound(ocean.id)),
-          child: _photoCircle(context, HeroTags.sound(ocean.id), ocean.imageAsset),
+          child: _photoCircle(context, HeroTags.sound(ocean.id), ocean.imageAsset!),
         ),
         _QuickBubble(
           label: 'Sleep',
           onTap: () => context.push(Routes.sleep),
-          child: _photoCircle(context, HeroTags.sleep, MeditateCatalog.sound('night')!.imageAsset),
+          child: _photoCircle(context, HeroTags.sleep, MeditateCatalog.sound('night')!.imageAsset!),
         ),
       ],
     );

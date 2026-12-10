@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/storage/prefs.dart';
+import 'features/player/audio/audio_backend.dart';
+import 'features/player/audio/qualia_audio_handler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,8 +27,14 @@ Future<void> main() async {
   // router can send the user straight to the right screen.
   final prefs = await SharedPreferences.getInstance();
 
+  // One shared player (voice + ambient loops) with lock-screen controls.
+  final audio = await QualiaAudioHandler.start();
+
   runApp(ProviderScope(
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      audioBackendProvider.overrideWithValue(audio),
+    ],
     child: const QualiaApp(),
   ));
 }

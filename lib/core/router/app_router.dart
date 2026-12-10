@@ -20,7 +20,9 @@ import '../../features/onboarding/ui/onboarding_screen.dart';
 import '../../features/podcast/data/episode.dart';
 import '../../features/podcast/ui/podcast_screen.dart';
 import '../../features/profile/ui/profile_screen.dart';
+import '../../features/player/ui/player_screen.dart';
 import '../motion/fade_through_branches.dart';
+import '../motion/hero_cover.dart';
 import '../theme/app_theme.dart';
 import '../motion/page_transitions.dart';
 import '../widgets/app_shell.dart';
@@ -120,6 +122,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       _detail(Routes.plan, (_) => PlaceholderPage.plan()),
       _detail(Routes.vote, (_) => PlaceholderPage.vote()),
       _detail(Routes.recommend, (_) => PlaceholderPage.recommend()),
+      GoRoute(
+        path: Routes.player,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (_, s) => slideUpPage(
+          state: s,
+          child: PlayerScreen(heroTag: s.extra ?? HeroTags.player),
+        ),
+      ),
     ],
   );
   ref.onDispose(() {

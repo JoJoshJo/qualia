@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/player/ui/mini_player.dart';
 import 'glass_bottom_nav.dart';
 import 'qualia_background.dart';
 
@@ -30,14 +31,22 @@ class AppShell extends StatelessWidget {
         // Content scrolls behind the floating glass bar.
         extendBody: true,
         body: navigationShell,
-        bottomNavigationBar: GlassBottomNav(
-          items: _items,
-          currentIndex: navigationShell.currentIndex,
-          onTap: (i) => navigationShell.goBranch(
-            i,
-            // Tapping the active tab returns to its root.
-            initialLocation: i == navigationShell.currentIndex,
-          ),
+        // The mini player rides above the bar; Scaffold adds both heights
+        // to the body's bottom padding, so tab content scrolls clear of it.
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const MiniPlayer(),
+            GlassBottomNav(
+              items: _items,
+              currentIndex: navigationShell.currentIndex,
+              onTap: (i) => navigationShell.goBranch(
+                i,
+                // Tapping the active tab returns to its root.
+                initialLocation: i == navigationShell.currentIndex,
+              ),
+            ),
+          ],
         ),
       ),
     );

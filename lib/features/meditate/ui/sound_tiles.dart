@@ -34,7 +34,7 @@ class SoundTile extends StatelessWidget {
             HeroCover(
               tag: HeroTags.sound(sound.id),
               borderRadius: _radius,
-              child: Image.asset(sound.imageAsset, fit: BoxFit.cover),
+              child: SoundArt(sound: sound),
             ),
             const DecoratedBox(
               decoration: BoxDecoration(gradient: AppGradients.photoScrim, borderRadius: _radius),
@@ -55,6 +55,48 @@ class SoundTile extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A sound's photo, or a drawn gradient with its icon when there's no photo.
+class SoundArt extends StatelessWidget {
+  const SoundArt({super.key, required this.sound});
+
+  final AmbientSound sound;
+
+  static IconData iconFor(String id) => switch (id) {
+        'rain' => Icons.water_drop_outlined,
+        'ocean' => Icons.waves_rounded,
+        'forest' => Icons.forest_outlined,
+        'night' => Icons.nightlight_outlined,
+        'fire' => Icons.local_fire_department_outlined,
+        'wind' => Icons.air_rounded,
+        _ => Icons.graphic_eq_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = sound.imageAsset;
+    if (photo != null) return Image.asset(photo, fit: BoxFit.cover);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: sound.tint,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) => Align(
+          alignment: const Alignment(0, -0.2),
+          child: Icon(
+            iconFor(sound.id),
+            size: c.biggest.shortestSide * 0.32,
+            color: AppColors.cream.withValues(alpha: 0.55),
+          ),
         ),
       ),
     );

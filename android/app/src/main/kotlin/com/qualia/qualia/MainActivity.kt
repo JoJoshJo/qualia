@@ -1,5 +1,7 @@
 package com.qualia.qualia
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+// AudioServiceActivity shares one Flutter engine with the background
+// audio service (lock screen / notification controls).
+class MainActivity : AudioServiceActivity()
