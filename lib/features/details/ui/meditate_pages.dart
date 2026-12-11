@@ -141,7 +141,7 @@ class StanAudioPage extends ConsumerWidget {
   }
 }
 
-/// Generic placeholder with a full-bleed photo (plan, sleep, vote, recommend).
+/// Generic placeholder with a full-bleed photo (sleep, vote, recommend).
 class PlaceholderPage extends StatelessWidget {
   const PlaceholderPage({
     super.key,
@@ -163,17 +163,6 @@ class PlaceholderPage extends StatelessWidget {
 
   /// Shows a menu bubble header (with [heroTag]) instead of the photo.
   final IconData? bubbleIcon;
-
-  factory PlaceholderPage.plan() => const PlaceholderPage(
-        eyebrow: 'My plan',
-        title: 'A week that fits you',
-        body: 'Answer a few questions and get a gentle weekly plan of breathing, '
-            'sounds and Stan\'s meditations. Change it any time.',
-        imageAsset: Photos.empty2,
-        note: 'The plan quiz is coming soon.',
-        heroTag: HeroTags.menuPlan,
-        bubbleIcon: Icons.event_note_rounded,
-      );
 
   factory PlaceholderPage.sleep() => const PlaceholderPage(
         eyebrow: 'Sleep',

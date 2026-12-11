@@ -257,8 +257,11 @@ void main() {
       expect(audio.chimes, 13);
       expect(audio.loopsOn, isFalse, reason: 'background sound stops');
 
-      final saved = PracticeLog(await SharedPreferences.getInstance()).all();
+      final all = PracticeLog(await SharedPreferences.getInstance()).all();
+      final saved = all.where((s) => s.type == 'breathing').toList();
       expect(saved.single.pattern, 'calm');
+      // The background rain is saved as listening time too (plan progress).
+      expect(all.where((s) => s.type == 'sound').single.pattern, 'rain');
       expect(saved.single.seconds, 60);
     });
 
@@ -287,7 +290,8 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.text('40 seconds of Calm'), findsOneWidget);
-      expect(PracticeLog(await SharedPreferences.getInstance()).all().single.seconds, 40);
+      final breathing = PracticeLog(await SharedPreferences.getInstance()).all().where((s) => s.type == 'breathing');
+      expect(breathing.single.seconds, 40);
     });
   });
 }

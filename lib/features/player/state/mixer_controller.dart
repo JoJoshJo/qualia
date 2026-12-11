@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../breathing/data/practice_log.dart';
 import '../../meditate/data/meditate_catalog.dart';
 import '../audio/audio_backend.dart';
+import 'sleep_timer_controller.dart' show clockProvider;
 
 class MixSound {
   const MixSound(this.sound, this.volume);
@@ -39,8 +41,37 @@ class MixerController extends Notifier<MixerState> {
 
   AudioBackend get _backend => ref.read(audioBackendProvider);
 
+  /// When each sound started playing; saved as a practice session when it
+  /// stops (for plan progress).
+  final _since = <String, DateTime>{};
+
+  @override
+  set state(MixerState value) {
+    super.state = value;
+    _track(value);
+  }
+
+  void _track(MixerState s) {
+    final now = ref.read(clockProvider)();
+    final on = s.playing ? {for (final m in s.sounds) m.sound.id} : const <String>{};
+    for (final id in [..._since.keys]) {
+      if (on.contains(id)) continue;
+      final played = now.difference(_since.remove(id)!);
+      ref.read(practiceLogProvider).add(PracticeSession(
+            type: PracticeSession.sound,
+            pattern: id,
+            seconds: (played.inMilliseconds / 1000).round(),
+            date: now,
+          ));
+    }
+    for (final id in on) {
+      _since.putIfAbsent(id, () => now);
+    }
+  }
+
   @override
   MixerState build() {
+    _since.clear();
     final backend = ref.watch(audioBackendProvider);
     final subs = [
       // The lock screen / headphones can pause and resume the mix.

@@ -15,6 +15,7 @@ abstract final class HeroTags {
   static const menuSounds = 'menu/sounds';
   static const menuStan = 'menu/stan';
   static const menuPlan = 'menu/plan';
+  static const planCard = 'plan/card';
 
   /// Mini player ↔ full player.
   static const player = 'cover/player';

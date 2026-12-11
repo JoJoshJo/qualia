@@ -19,6 +19,9 @@ import '../../features/details/ui/thread_detail_page.dart';
 import '../../features/home/ui/home_screen.dart';
 import '../../features/meditate/ui/meditate_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
+import '../../features/plan/data/plan_reminders.dart';
+import '../../features/plan/ui/my_plan_page.dart';
+import '../../features/plan/ui/plan_quiz_page.dart';
 import '../../features/podcast/data/episode.dart';
 import '../../features/podcast/ui/podcast_screen.dart';
 import '../../features/profile/ui/profile_screen.dart';
@@ -122,7 +125,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       _detail(Routes.sounds, (_) => const SoundsPage()),
       _detail(Routes.stanAudio, (_) => const StanAudioPage()),
       _detail(Routes.sleep, (_) => PlaceholderPage.sleep()),
-      _detail(Routes.plan, (_) => PlaceholderPage.plan()),
+      _detail(Routes.plan, (_) => const MyPlanPage()),
+      _detail(Routes.planQuiz, (s) => PlanQuizPage(returnToPlan: s.extra == true)),
       _detail(Routes.vote, (_) => PlaceholderPage.vote()),
       _detail(Routes.recommend, (_) => PlaceholderPage.recommend()),
       GoRoute(
@@ -135,7 +139,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  // Tapping a plan reminder opens My plan (also when it launched the app).
+  final reminders = ref.read(planRemindersProvider);
+  final opened = reminders.opened.listen((_) => router.push(Routes.plan));
+  if (reminders.takeLaunchedFromReminder()) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => router.push(Routes.plan));
+  }
+
   ref.onDispose(() {
+    opened.cancel();
     router.dispose();
     refresh.dispose();
   });

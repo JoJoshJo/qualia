@@ -9,6 +9,7 @@ import 'app.dart';
 import 'core/storage/prefs.dart';
 import 'features/player/audio/audio_backend.dart';
 import 'features/player/audio/qualia_audio_handler.dart';
+import 'features/plan/data/plan_reminders.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,10 +31,15 @@ Future<void> main() async {
   // One shared player (voice + ambient loops) with lock-screen controls.
   final audio = await QualiaAudioHandler.start();
 
+  // Plan reminders (local notifications). Permission is asked only when
+  // the user turns reminders on.
+  final reminders = await LocalPlanReminders.start();
+
   runApp(ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       audioBackendProvider.overrideWithValue(audio),
+      planRemindersProvider.overrideWithValue(reminders),
     ],
     child: const QualiaApp(),
   ));

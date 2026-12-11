@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,10 +23,14 @@ class PracticeSession {
         date: DateTime.parse(j['date']! as String),
       );
 
-  /// "breathing" for now; sounds / audio later.
+  /// [breathing], [sound] or [audio].
   final String type;
 
-  /// Pattern id, e.g. "box".
+  static const breathing = 'breathing';
+  static const sound = 'sound';
+  static const audio = 'audio';
+
+  /// Pattern id ("box"), sound id ("rain") or audio post id.
   final String pattern;
   final int seconds;
   final DateTime date;
@@ -38,7 +43,8 @@ class PracticeSession {
       };
 }
 
-class PracticeLog {
+/// Notifies listeners when a session is saved (plan progress updates).
+class PracticeLog extends ChangeNotifier {
   PracticeLog(this._prefs);
 
   final SharedPreferences _prefs;
@@ -61,8 +67,22 @@ class PracticeLog {
     if (s.seconds < minSeconds) return false;
     final raw = _prefs.getStringList(key) ?? const [];
     await _prefs.setStringList(key, [...raw, jsonEncode(s.toJson())]);
+    notifyListeners();
     return true;
   }
 }
 
-final practiceLogProvider = Provider((ref) => PracticeLog(ref.watch(sharedPreferencesProvider)));
+final practiceLogProvider = Provider((ref) {
+  final log = PracticeLog(ref.watch(sharedPreferencesProvider));
+  ref.onDispose(log.dispose);
+  return log;
+});
+
+/// Every saved session; rebuilds when one is added.
+final practiceSessionsProvider = Provider<List<PracticeSession>>((ref) {
+  final log = ref.watch(practiceLogProvider);
+  void changed() => ref.invalidateSelf();
+  log.addListener(changed);
+  ref.onDispose(() => log.removeListener(changed));
+  return log.all();
+});

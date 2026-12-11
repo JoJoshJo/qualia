@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/progress_dots.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/validators.dart';
 import '../../../core/widgets/glass_icon_button.dart';
@@ -151,7 +152,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         tooltip: 'Back',
                         onPressed: _saving ? null : _back,
                       ),
-                      Expanded(child: Center(child: _ProgressDots(step: _step, count: _steps))),
+                      Expanded(child: Center(child: ProgressDots(step: _step, count: _steps))),
                       const SizedBox(width: 44),
                     ],
                   ),
@@ -196,41 +197,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ProgressDots extends StatelessWidget {
-  const _ProgressDots({required this.step, required this.count});
-
-  final int step;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Step ${step + 1} of $count',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < count; i++)
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: i == step ? 24 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                gradient: i <= step ? context.colors.gold : null,
-                color: i <= step ? null : context.colors.textSecondary.withValues(alpha: 0.25),
-                boxShadow: i == step
-                    ? [BoxShadow(color: context.colors.goldShadow, blurRadius: 10)]
-                    : null,
-              ),
-            ),
-        ],
       ),
     );
   }

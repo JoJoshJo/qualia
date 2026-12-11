@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/prefs.dart';
+import '../../breathing/data/practice_log.dart';
 import '../audio/audio_backend.dart';
 import '../data/playable.dart';
 import '../data/resume_store.dart';
+import 'sleep_timer_controller.dart' show clockProvider;
 
 final resumeStoreProvider = Provider((ref) => ResumeStore(ref.watch(sharedPreferencesProvider)));
 
@@ -39,6 +41,10 @@ class PlayerController extends Notifier<PlayerState> {
   ResumeStore get _resume => ref.read(resumeStoreProvider);
   Duration _lastSaved = Duration.zero;
 
+  /// Stan's audio counts as practice once, when played to the end or 90%.
+  bool _counted = false;
+  static const countedAt = 0.9;
+
   @override
   PlayerState build() {
     final backend = ref.watch(audioBackendProvider);
@@ -64,6 +70,7 @@ class PlayerController extends Notifier<PlayerState> {
       return;
     }
     await _saveNow();
+    _counted = false;
     final start = resumePosition(track);
     _lastSaved = start;
     state = PlayerState(
@@ -80,7 +87,10 @@ class PlayerController extends Notifier<PlayerState> {
       await _backend.pauseVoice();
       await _saveNow();
     } else {
-      if (state.status.completed) await _backend.seekVoice(Duration.zero);
+      if (state.status.completed) {
+        _counted = false;
+        await _backend.seekVoice(Duration.zero);
+      }
       await _backend.playVoice();
     }
   }
@@ -118,12 +128,27 @@ class PlayerController extends Notifier<PlayerState> {
     final track = state.track;
     if (track == null) return;
     state = PlayerState(track: track, status: s);
+    _maybeCount(track, s);
     if (s.completed) {
       _resume.clear(track.key);
       _lastSaved = Duration.zero;
     } else if (!s.loading && (s.position - _lastSaved).abs() >= saveEvery) {
       _saveNow();
     }
+  }
+
+  void _maybeCount(Playable track, VoiceStatus s) {
+    if (_counted || track.kind != PlayableKind.audio || s.loading) return;
+    final d = state.duration;
+    final far = d != null && d > Duration.zero && s.position.inMilliseconds >= d.inMilliseconds * countedAt;
+    if (!s.completed && !far) return;
+    _counted = true;
+    ref.read(practiceLogProvider).add(PracticeSession(
+          type: PracticeSession.audio,
+          pattern: track.id,
+          seconds: (d ?? s.position).inSeconds,
+          date: ref.read(clockProvider)(),
+        ));
   }
 
   Future<void> _saveNow() async {

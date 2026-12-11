@@ -13,10 +13,11 @@ import '../../auth/data/session.dart';
 import '../../book_club/data/book_club_repository.dart';
 import '../../book_club/ui/book_club_tiles.dart';
 import '../../meditate/data/meditate_catalog.dart';
+import '../../plan/ui/today_plan_card.dart';
 import '../../podcast/data/podcast_repository.dart';
 import '../../podcast/ui/episode_tiles.dart';
 
-/// Home: greeting, quick bubbles, latest episode, newest from Stan,
+/// Home: greeting, today's plan (or "Build your plan"), quick bubbles, latest episode, newest from Stan,
 /// this month's book. Everything taps through with a Hero.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -49,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
             Text('What would help\nyou today?', style: AppText.display()),
           ],
         ),
+        const TodayPlanCard(),
         const _QuickBubbles(),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
