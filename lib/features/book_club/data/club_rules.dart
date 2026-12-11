@@ -78,9 +78,17 @@ abstract final class ClubRules {
 
   // ── Threads ────────────────────────────────────────────────────────────
 
-  /// Drops posts by blocked members, and replies left without their post.
+  /// Drops posts by blocked members; deleted posts unless another member's
+  /// reply is still under them (then they stay as a placeholder); and
+  /// replies left without their post.
   static List<ThreadPost> visible(List<ThreadPost> posts, Set<String> blocked) {
-    final kept = [for (final p in posts) if (!blocked.contains(p.author.id)) p];
+    final unblocked = [for (final p in posts) if (!blocked.contains(p.author.id)) p];
+    bool othersReplied(ThreadPost d) => unblocked.any(
+        (r) => r.parentId == d.id && !r.deleted && r.author.id != d.author.id);
+    final kept = [
+      for (final p in unblocked)
+        if (!p.deleted || (p.parentId == null && othersReplied(p))) p,
+    ];
     final ids = {for (final p in kept) p.id};
     return [for (final p in kept) if (p.parentId == null || ids.contains(p.parentId)) p];
   }

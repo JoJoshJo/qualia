@@ -257,7 +257,10 @@ Future<void> confirmDelete(BuildContext context, WidgetRef ref, ThreadPost post)
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Delete this post?'),
-      content: Text(post.isReply ? 'This can\'t be undone.' : 'Your replies under it go too. This can\'t be undone.'),
+      content: Text(post.isReply
+          ? 'This can\'t be undone.'
+          : 'If others have replied, their replies stay and your post shows as deleted. '
+              'This can\'t be undone.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
         TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),

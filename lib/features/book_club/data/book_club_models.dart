@@ -113,6 +113,7 @@ class ThreadPost {
     this.likes = 0,
     this.spoiler = false,
     this.editedAt,
+    this.deleted = false,
   });
 
   factory ThreadPost.fromJson(Map<String, Object?> j) => ThreadPost(
@@ -125,6 +126,7 @@ class ThreadPost {
         likes: (j['likes'] as int?) ?? 0,
         spoiler: (j['spoiler'] as bool?) ?? false,
         editedAt: j['editedAt'] == null ? null : DateTime.parse(j['editedAt']! as String),
+        deleted: (j['deleted'] as bool?) ?? false,
       );
 
   final String id;
@@ -139,6 +141,10 @@ class ThreadPost {
   final bool spoiler;
   final DateTime? editedAt;
 
+  /// Deleted by its author but kept as "This post was deleted" because
+  /// other members replied to it. Body is cleared.
+  final bool deleted;
+
   bool get isReply => parentId != null;
   bool get edited => editedAt != null;
 
@@ -152,6 +158,18 @@ class ThreadPost {
         likes: likes ?? this.likes,
         spoiler: spoiler ?? this.spoiler,
         editedAt: editedAt ?? this.editedAt,
+        deleted: deleted,
+      );
+
+  /// The placeholder left behind: no text, no likes, not a spoiler.
+  ThreadPost tombstone() => ThreadPost(
+        id: id,
+        threadId: threadId,
+        author: author,
+        body: '',
+        postedAt: postedAt,
+        parentId: parentId,
+        deleted: true,
       );
 
   Map<String, Object?> toJson() => {
@@ -165,6 +183,7 @@ class ThreadPost {
         'likes': likes,
         'spoiler': spoiler,
         'editedAt': editedAt?.toIso8601String(),
+        'deleted': deleted,
       };
 }
 

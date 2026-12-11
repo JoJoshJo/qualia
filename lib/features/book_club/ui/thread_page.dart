@@ -64,7 +64,9 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     final nodes = ClubRules.nest(posts.value ?? const [], newestFirst: _newestFirst);
     final count = posts.value?.length ?? 0;
 
-    PostCard card(ThreadPost p, {bool reply = false}) => PostCard(
+    Widget card(ThreadPost p, {bool reply = false}) => p.deleted
+        ? DeletedPostCard(key: ValueKey(p.id))
+        : PostCard(
           key: ValueKey(p.id),
           post: p,
           mine: p.author.id == me.id,
@@ -346,6 +348,34 @@ class PostCard extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What's left of a deleted post that others replied to: no author, no
+/// likes, no menu. Its replies stay underneath.
+class DeletedPostCard extends StatelessWidget {
+  const DeletedPostCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.glassBorder),
+      ),
+      child: Row(
+        children: [
+          ExcludeSemantics(child: Icon(Icons.remove_circle_outline_rounded, size: 18, color: c.textSubtle)),
+          const SizedBox(width: 8),
+          Text(
+            'This post was deleted',
+            style: AppText.body(size: 14, color: c.textSecondary).copyWith(fontStyle: FontStyle.italic),
+          ),
+        ],
       ),
     );
   }

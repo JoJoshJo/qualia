@@ -132,7 +132,7 @@ class ClubLocalController extends Notifier<ClubLocal> {
   Future<String?> edit(String postId, String body, {bool? spoiler}) async {
     final error = ClubRules.postError(body);
     if (error != null) return error;
-    if (!state.myPosts.any((p) => p.id == postId)) return 'You can only edit your own posts.';
+    if (!state.myPosts.any((p) => p.id == postId && !p.deleted)) return 'You can only edit your own posts.';
     await _set(state.copyWith(myPosts: [
       for (final p in state.myPosts)
         p.id == postId ? p.copyWith(body: body.trim(), spoiler: spoiler, editedAt: _now) : p,
@@ -140,11 +140,16 @@ class ClubLocalController extends Notifier<ClubLocal> {
     return null;
   }
 
-  /// Own posts only; the user's replies under it go with it.
+  /// Own posts only. A reply is removed. A post leaves a placeholder that
+  /// shows as "This post was deleted" only while other members' replies are
+  /// under it (see [ClubRules.visible]); with none it's gone completely.
   Future<void> delete(String postId) async {
     await _set(state.copyWith(myPosts: [
       for (final p in state.myPosts)
-        if (p.id != postId && p.parentId != postId) p,
+        if (p.id != postId)
+          p
+        else if (!p.isReply)
+          p.tombstone(),
     ]));
   }
 

@@ -7,6 +7,7 @@ import 'package:qualia/features/book_club/data/book_club_models.dart';
 import 'package:qualia/features/book_club/data/book_club_repository.dart';
 import 'package:qualia/features/book_club/data/club_rules.dart';
 import 'package:qualia/features/book_club/state/club_local.dart';
+import 'package:qualia/features/book_club/ui/thread_page.dart';
 import 'package:qualia/features/player/state/sleep_timer_controller.dart';
 import 'package:qualia/mock/mock_book_club.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,6 +18,28 @@ final now = DateTime(2026, 12, 11, 12);
 
 ClubThread thread(String id) => mockThreads.firstWhere((t) => t.id == id);
 
+/// The id the user's first post gets at [now].
+final myFirstPostId = 'me-${now.microsecondsSinceEpoch}-0';
+
+/// Mock data plus Tom replying to the user's first post in Open discussion.
+class _TomRepliesToMe extends MockBookClubRepository {
+  const _TomRepliesToMe();
+
+  @override
+  Future<List<ThreadPost>> getPosts(String threadId) async => [
+        ...await super.getPosts(threadId),
+        if (threadId == 't-open')
+          ThreadPost(
+            id: 'tom-reply',
+            threadId: 't-open',
+            author: mockTom,
+            body: 'Good point, I felt the same.',
+            postedAt: now.add(const Duration(minutes: 5)),
+            parentId: myFirstPostId,
+          ),
+      ];
+}
+
 void main() {
   late SharedPreferences prefs;
   setUp(() async {
@@ -24,10 +47,11 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  ProviderContainer container({DateTime? at}) {
+  ProviderContainer container({DateTime? at, bool tomReplies = false}) {
     final c = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       clockProvider.overrideWithValue(() => at ?? now),
+      if (tomReplies) bookClubRepositoryProvider.overrideWithValue(const _TomRepliesToMe()),
     ]);
     addTearDown(c.dispose);
     return c;
@@ -192,6 +216,59 @@ void main() {
       expect((await view(c, 't-open')).where((p) => p.id == 'o1'), hasLength(1));
     });
 
+    test('deleted post with another member\'s reply stays as a placeholder', () async {
+      final c = container(tomReplies: true);
+      final ctrl = c.read(clubLocalProvider.notifier);
+      await ctrl.post(thread('t-open'), 'My take on chapter 6');
+      final mine = (await view(c, 't-open')).firstWhere((p) => p.id == myFirstPostId);
+      await ctrl.post(thread('t-open'), 'And one more thing', replyTo: mine);
+      final before = c.read(threadStatsProvider('t-open')).replies;
+
+      await ctrl.delete(mine.id);
+      final posts = await view(c, 't-open');
+      final placeholder = posts.firstWhere((p) => p.id == myFirstPostId);
+      expect(placeholder.deleted, isTrue);
+      expect(placeholder.body, isEmpty, reason: 'text is gone');
+      expect(placeholder.likes, 0);
+      final node = ClubRules.nest(posts, newestFirst: true).firstWhere((n) => n.post.id == myFirstPostId);
+      expect(node.replies.map((r) => r.body), ['And one more thing', 'Good point, I felt the same.'],
+          reason: 'all replies stay under it, oldest first');
+      expect(c.read(threadStatsProvider('t-open')).replies, before - 1, reason: 'placeholder isn\'t counted');
+      expect(await ctrl.edit(mine.id, 'Back again'), isNotNull, reason: 'can\'t edit a deleted post');
+
+      // Saved: a fresh start shows the same.
+      final again = container(tomReplies: true);
+      expect((await view(again, 't-open')).firstWhere((p) => p.id == myFirstPostId).deleted, isTrue);
+    });
+
+    test('deleted post with no replies, or only my own, is removed completely', () async {
+      final c = container();
+      final ctrl = c.read(clubLocalProvider.notifier);
+      await ctrl.post(thread('t-open'), 'Alone');
+      final mine = (await view(c, 't-open')).firstWhere((p) => p.author.id == 'me');
+      await ctrl.post(thread('t-open'), 'Talking to myself', replyTo: mine);
+      await ctrl.delete(mine.id);
+      final posts = await view(c, 't-open');
+      expect(posts.where((p) => p.author.id == 'me'), isEmpty);
+      expect(posts.where((p) => p.deleted), isEmpty);
+    });
+
+    test('rules: placeholder only while an unblocked member\'s reply is under it', () {
+      final me = const ClubMember(id: 'me', name: 'J');
+      final gone = ThreadPost(id: 'd', threadId: 't', author: me, body: '', postedAt: now, deleted: true);
+      ThreadPost reply(ClubMember who, {String parent = 'd', bool deleted = false}) => ThreadPost(
+          id: 'r-${who.id}', threadId: 't', author: who, body: 'hi', postedAt: now, parentId: parent, deleted: deleted);
+
+      expect(ClubRules.visible([gone], {}), isEmpty);
+      expect(ClubRules.visible([gone, reply(mockTom)], {}).map((p) => p.id), ['d', 'r-u-tom']);
+      expect(ClubRules.visible([gone, reply(me)], {}), isEmpty, reason: 'only my own reply');
+      expect(ClubRules.visible([gone, reply(mockTom)], {mockTom.id}), isEmpty, reason: 'only a blocked reply');
+      expect(ClubRules.visible([gone, reply(mockTom), reply(me)], {}).map((p) => p.id), ['d', 'r-u-tom', 'r-me']);
+      // A deleted reply is never a placeholder.
+      final deletedReply = reply(mockTom, parent: 'o1', deleted: true);
+      expect(ClubRules.visible([deletedReply], {}), isEmpty);
+    });
+
     test('likes: one per post, toggles', () async {
       final c = container();
       final ctrl = c.read(clubLocalProvider.notifier);
@@ -230,6 +307,15 @@ void main() {
       await t.scrollUntilVisible(f, 200,
           scrollable: find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first);
       await t.pump();
+    }
+
+    /// Builds [f] if needed, then scrolls it to mid-screen (clear of the
+    /// header and the composer).
+    Future<void> centre(WidgetTester t, Finder f) async {
+      await reveal(t, f);
+      Scrollable.ensureVisible(t.element(f), alignment: 0.4);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
     }
 
     Future<void> settle(WidgetTester t) async {
@@ -314,6 +400,39 @@ void main() {
       await t.tap(find.text('Delete').last);
       await settle(t);
       expect(find.text('Two thirds through and loving it'), findsNothing);
+    });
+
+    testWidgets('deleting my post that Tom replied to leaves "This post was deleted"', (t) async {
+      await pumpSignedInApp(t, overrides: [
+        clockProvider.overrideWithValue(() => now),
+        bookClubRepositoryProvider.overrideWithValue(const _TomRepliesToMe()),
+      ]);
+      final c = ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
+      await t.runAsync(() => c.read(clubLocalProvider.notifier).post(thread('t-open'), 'My take on chapter 6'));
+      c.read(routerProvider).push('/thread/t-open');
+      await settle(t);
+      await centre(t, find.text('My take on chapter 6'));
+      await t.longPress(find.text('My take on chapter 6'));
+      await settle(t);
+      await t.tap(find.text('Delete'));
+      await settle(t);
+      expect(find.textContaining('their replies stay'), findsOneWidget);
+      await t.tap(find.text('Delete').last);
+      await settle(t);
+
+      expect(find.text('My take on chapter 6'), findsNothing);
+      await centre(t, find.text('This post was deleted'));
+      expect(find.text('This post was deleted'), findsOneWidget);
+      expect(find.text('Good point, I felt the same.'), findsOneWidget);
+      // No author, likes or menu on the placeholder.
+      final placeholder = find.byType(DeletedPostCard);
+      expect(find.descendant(of: placeholder, matching: find.byType(LikeButton)), findsNothing);
+      expect(find.descendant(of: placeholder, matching: find.byType(IconButton)), findsNothing);
+      expect(find.descendant(of: placeholder, matching: find.text('J Lawson')), findsNothing);
+      await t.longPress(find.text('This post was deleted'));
+      await settle(t);
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Report post'), findsNothing);
     });
 
     testWidgets('spoilers are blurred until tapped; locked threads have no composer', (t) async {

@@ -100,5 +100,5 @@ final threadStatsProvider = Provider.family<({int replies, DateTime? last}), Str
     final t = p.postedAt;
     if (last == null || t.isAfter(last)) last = t;
   }
-  return (replies: posts.length, last: last);
+  return (replies: posts.where((p) => !p.deleted).length, last: last);
 });
