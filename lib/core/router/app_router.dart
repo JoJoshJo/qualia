@@ -9,6 +9,8 @@ import '../../features/auth/ui/email_auth_screen.dart';
 import '../../features/auth/ui/welcome_screen.dart';
 import '../../features/book_club/data/book_club_models.dart';
 import '../../features/book_club/ui/book_club_screen.dart';
+import '../../features/breathing/ui/breathe_setup_page.dart';
+import '../../features/breathing/ui/breathing_session_page.dart';
 import '../../features/details/ui/audio_detail_page.dart';
 import '../../features/details/ui/book_detail_page.dart';
 import '../../features/details/ui/episode_detail_page.dart';
@@ -115,7 +117,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             initial: _extra<ClubThread>(s),
           )),
       _detail('/sound/:id', (s) => SoundDetailPage(id: s.pathParameters['id']!)),
-      _detail(Routes.breathe, (_) => const BreathePage()),
+      _detail(Routes.breathe, (_) => const BreatheSetupPage()),
+      _detail(Routes.breatheSession, (_) => const BreathingSessionPage()),
       _detail(Routes.sounds, (_) => const SoundsPage()),
       _detail(Routes.stanAudio, (_) => const StanAudioPage()),
       _detail(Routes.sleep, (_) => PlaceholderPage.sleep()),

@@ -11,6 +11,11 @@ abstract final class HeroTags {
   static const breathe = 'cover/breathe';
   static const sleep = 'cover/sleep';
 
+  /// Meditate menu bubbles ↔ their section headers.
+  static const menuSounds = 'menu/sounds';
+  static const menuStan = 'menu/stan';
+  static const menuPlan = 'menu/plan';
+
   /// Mini player ↔ full player.
   static const player = 'cover/player';
 }

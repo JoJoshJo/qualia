@@ -39,6 +39,7 @@ class QualiaAudioHandler extends BaseAudioHandler with SeekHandler implements Au
   }
 
   final _voice = AudioPlayer();
+  AudioPlayer? _chime;
   final _loops = <String, _Loop>{};
   final _voiceStatus = StreamController<VoiceStatus>.broadcast();
   final _loopsPlayingCtrl = StreamController<bool>.broadcast();
@@ -187,6 +188,24 @@ class QualiaAudioHandler extends BaseAudioHandler with SeekHandler implements Au
       await l.player.setVolume(l.volume * volume);
     }
   }
+
+  @override
+  Future<void> chime() async {
+    try {
+      var c = _chime;
+      if (c == null) {
+        c = _chime = AudioPlayer();
+        await c.setAsset(chimeAsset);
+        await c.setVolume(0.6);
+      }
+      await c.seek(Duration.zero);
+      unawaited(c.play());
+    } on Object {
+      // A missed chime shouldn't interrupt a session.
+    }
+  }
+
+  static const chimeAsset = 'assets/audio/ui/chime.m4a';
 
   // ---- audio_service (lock screen, notification, headset, Bluetooth) ----
 

@@ -13,6 +13,7 @@ import '../../../core/widgets/layout.dart';
 import '../../audio/data/audio_repository.dart';
 import '../../audio/ui/audio_tiles.dart';
 import '../data/meditate_catalog.dart';
+import 'menu_bubble.dart';
 import 'sound_tiles.dart';
 
 /// Meditate tab: Calm-style bubble menu, sounds, and Stan's audio.
@@ -104,10 +105,17 @@ class _BubbleMenu extends StatefulWidget {
 }
 
 class _BubbleMenuState extends State<_BubbleMenu> with SingleTickerProviderStateMixin {
+  // 210 s = a whole number of every bubble's 5, 6 and 7 s loops, so the
+  // drift never jumps when the controller wraps.
+  static const _loop = 210.0;
   late final AnimationController _float = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 12),
+    duration: const Duration(seconds: 210),
   );
+
+  // Each bubble's own drift loop (s), per DESIGN: ±8 px over 5–7 s.
+  static const _periods = [(6.0, 7.0), (5.0, 7.0), (7.0, 6.0), (6.0, 5.0)];
+  static const _amplitude = 8.0;
 
   @override
   void didChangeDependencies() {
@@ -143,8 +151,13 @@ class _BubbleMenuState extends State<_BubbleMenu> with SingleTickerProviderState
         final k = c.maxWidth / 350;
         Offset drift(int i) {
           if (reduced) return Offset.zero;
-          final t = _float.value * 2 * math.pi;
-          return Offset(math.sin(t * (1 + i % 2) + i), math.cos(t + i * 1.7)) * 6;
+          final s = _float.value * _loop;
+          final (px, py) = _periods[i];
+          return Offset(
+                math.sin(2 * math.pi * s / px + i),
+                math.cos(2 * math.pi * s / py + i * 1.7),
+              ) *
+              _amplitude;
         }
 
         final items = <Widget>[
@@ -160,18 +173,30 @@ class _BubbleMenuState extends State<_BubbleMenu> with SingleTickerProviderState
           ),
           _Bubble(
             label: 'Sounds',
-            icon: Icons.graphic_eq_rounded,
             onTap: () => context.push(Routes.sounds),
+            child: const MenuBubble(
+              icon: Icons.graphic_eq_rounded,
+              heroTag: HeroTags.menuSounds,
+              label: 'Sounds',
+            ),
           ),
           _Bubble(
             label: 'Stan\'s\nmeditations',
-            icon: Icons.headphones_rounded,
             onTap: () => context.push(Routes.stanAudio),
+            child: const MenuBubble(
+              icon: Icons.headphones_rounded,
+              heroTag: HeroTags.menuStan,
+              label: 'Stan\'s\nmeditations',
+            ),
           ),
           _Bubble(
             label: 'My plan',
-            icon: Icons.event_note_rounded,
             onTap: () => context.push(Routes.plan),
+            child: const MenuBubble(
+              icon: Icons.event_note_rounded,
+              heroTag: HeroTags.menuPlan,
+              label: 'My plan',
+            ),
           ),
         ];
 
@@ -203,55 +228,37 @@ class _Bubble extends StatelessWidget {
   const _Bubble({
     required this.label,
     required this.onTap,
-    this.icon,
-    this.child,
+    required this.child,
     this.labelOnGold = false,
   });
 
   final String label;
   final VoidCallback onTap;
-  final IconData? icon;
+  final Widget child;
 
-  /// Replaces the glass circle (used for the gold Breathe blob).
-  final Widget? child;
+  /// Draws the label over the child (the gold Breathe blob).
   final bool labelOnGold;
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(
-      label,
-      textAlign: TextAlign.center,
-      style: AppText.body(
-        size: 13,
-        weight: FontWeight.w500,
-        color: labelOnGold ? context.colors.onAccent : context.colors.text,
-      ).copyWith(height: 1.2),
-    );
     return Semantics(
       button: true,
       label: label.replaceAll('\n', ' '),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
-        child: child != null
-            ? Stack(alignment: Alignment.center, children: [child!, text])
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: context.colors.glass,
-                  color: context.colors.glassFill,
-                  border: Border.all(color: context.colors.glassBorder),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, color: context.colors.accent, size: 22),
-                      const SizedBox(height: 6),
-                      text,
-                    ],
+        child: !labelOnGold
+            ? child
+            : Stack(
+                alignment: Alignment.center,
+                children: [
+                  child,
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: AppText.body(size: 13, weight: FontWeight.w500, color: context.colors.onAccent),
                   ),
-                ),
+                ],
               ),
       ),
     );

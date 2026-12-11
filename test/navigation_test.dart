@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qualia/app.dart';
 import 'package:qualia/core/storage/prefs.dart';
@@ -17,12 +18,14 @@ Future<void> pumpSignedInApp(
   bool reduceMotion = false,
   Map<String, Object> prefs = const {},
   FakeAudioBackend? audio,
+  List<Override> overrides = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final store = await SharedPreferences.getInstance();
   final container = ProviderContainer(overrides: [
     sharedPreferencesProvider.overrideWithValue(store),
     audioBackendProvider.overrideWithValue(audio ?? FakeAudioBackend()),
+    ...overrides,
     authRepositoryProvider.overrideWithValue(MockAuthRepository(store, delay: Duration.zero)),
   ]);
   addTearDown(container.dispose);

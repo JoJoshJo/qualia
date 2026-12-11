@@ -52,7 +52,17 @@ class DetailScaffold extends StatelessWidget {
     this.header,
     this.fullBleedHeader = false,
     this.headerHeight = 360,
+    this.bottomBar,
   });
+
+  /// Pinned above the safe area at the bottom (e.g. a Start button); the
+  /// content scrolls behind it under a soft fade.
+  final Widget? bottomBar;
+
+  /// Fade above the bar, and the space a pinned bar (a 52 px button) needs.
+  static const _fade = 48.0;
+  static const _barHeight = 52.0;
+  static const _barBottomGap = 16.0;
 
   /// Shown full-width at the top ([fullBleedHeader]) or centred.
   final Widget? header;
@@ -63,6 +73,8 @@ class DetailScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final bar = bottomBar;
     final content = [
       for (final (i, child) in children.indexed)
         Padding(
@@ -78,7 +90,9 @@ class DetailScaffold extends StatelessWidget {
           children: [
             StaggerScope(
               child: ListView(
-                padding: EdgeInsets.only(bottom: 40 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.only(
+                  bottom: bar == null ? 40 + bottom : _fade + _barHeight + _barBottomGap + bottom + 16,
+                ),
                 children: [
                   if (header != null && fullBleedHeader)
                     SizedBox(
@@ -127,6 +141,40 @@ class DetailScaffold extends StatelessWidget {
                 ],
               ),
             ),
+            if (bar != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Stack(
+                  children: [
+                    // Soft fade into the bottom of the page gradient; taps
+                    // pass through it to the content behind.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                context.colors.background.colors.last.withValues(alpha: 0),
+                                context.colors.background.colors.last.withValues(alpha: 0.92),
+                                context.colors.background.colors.last,
+                              ],
+                              stops: const [0, 0.45, 1],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(22, _fade, 22, _barBottomGap + bottom),
+                      child: bar,
+                    ),
+                  ],
+                ),
+              ),
             Positioned(
               left: 16,
               top: top + 8,

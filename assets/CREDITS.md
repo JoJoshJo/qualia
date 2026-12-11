@@ -25,5 +25,7 @@ Ambient sounds: Pixabay Content License (free for commercial use, no attribution
 - sounds/fire.m4a: soundreality, "Campfire Crackling Sound", https://pixabay.com/sound-effects/439573/
 - sounds/wind.m4a: storegraphic, "Soft Wind Leaves", https://pixabay.com/sound-effects/316393/
 
+- ui/chime.m4a: made for Qualia (synthesised soft bell, no third-party content).
+
 TEST ONLY, REMOVE BEFORE LAUNCH (non-commercial license):
 - sample/sample-voice-breathing.m4a: Peter Morgan, "Three Minute Breathing Space", The Free Mindfulness Project (CC BY-NC-SA), https://www.freemindfulness.org/download

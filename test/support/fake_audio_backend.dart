@@ -94,6 +94,11 @@ class FakeAudioBackend implements AudioBackend {
   @override
   void describeMix(String? title, String? artAsset) {}
 
+  int chimes = 0;
+
+  @override
+  Future<void> chime() async => chimes++;
+
   @override
   Future<void> setMasterVolume(double volume) async {
     master = volume;

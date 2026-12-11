@@ -61,6 +61,9 @@ abstract interface class AudioBackend {
 
   /// Multiplies every volume (0–1); the sleep timer uses it to fade out.
   Future<void> setMasterVolume(double volume);
+
+  /// Soft bell for breathing phase changes. Plays over everything else.
+  Future<void> chime();
 }
 
 /// Overridden in main() with the audio_service handler.

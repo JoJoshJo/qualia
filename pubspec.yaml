@@ -43,6 +43,7 @@ dependencies:
   audio_service: ^0.18.19
   audio_session: ^0.2.4
   path_provider: ^2.1.6
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +73,8 @@ flutter:
     # Ambient loops (sounds/) and the test-only sample voice (sample/).
     - assets/audio/sounds/
     - assets/audio/sample/
+    # Short UI sounds (breathing chime).
+    - assets/audio/ui/
     # Font files + OFL licenses. google_fonts finds the .ttf files here by
     # name (e.g. Inter-SemiBold.ttf), so it never downloads at runtime.
     - assets/fonts/

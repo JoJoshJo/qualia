@@ -23,6 +23,7 @@ abstract final class Routes {
   static String thread(String id) => '/thread/$id';
   static String sound(String id) => '/sound/$id';
   static const breathe = '/breathe';
+  static const breatheSession = '/breathe-session';
   static const sleep = '/sleep';
   static const sounds = '/sounds';
   static const stanAudio = '/stan';

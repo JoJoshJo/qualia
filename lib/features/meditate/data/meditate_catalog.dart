@@ -27,19 +27,6 @@ class AmbientSound {
   String get audioAsset => 'assets/audio/sounds/$id.m4a';
 }
 
-class BreathingPattern {
-  const BreathingPattern({required this.id, required this.name, required this.steps, required this.description});
-
-  final String id;
-  final String name;
-
-  /// Seconds for inhale, hold, exhale, hold (0 = skip).
-  final List<int> steps;
-  final String description;
-
-  String get rhythm => steps.where((s) => s > 0).join('-');
-}
-
 abstract final class MeditateCatalog {
   static const sounds = <AmbientSound>[
     AmbientSound(
@@ -81,27 +68,6 @@ abstract final class MeditateCatalog {
       tint: [Color(0xFF8DA2B5), Color(0xFF2E4459)],
       name: 'Wind',
       description: 'A soft breeze through the leaves.',
-    ),
-  ];
-
-  static const breathing = <BreathingPattern>[
-    BreathingPattern(
-      id: 'box',
-      name: 'Box breathing',
-      steps: [4, 4, 4, 4],
-      description: 'Even and steady. Good for focus.',
-    ),
-    BreathingPattern(
-      id: '478',
-      name: '4-7-8',
-      steps: [4, 7, 8, 0],
-      description: 'A long exhale to wind down for sleep.',
-    ),
-    BreathingPattern(
-      id: 'calm',
-      name: 'Calm',
-      steps: [4, 0, 6, 0],
-      description: 'Breathe out longer than in to settle stress.',
     ),
   ];
 
