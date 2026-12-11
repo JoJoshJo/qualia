@@ -141,7 +141,7 @@ class StanAudioPage extends ConsumerWidget {
   }
 }
 
-/// Generic placeholder with a full-bleed photo (sleep, vote, recommend).
+/// Generic placeholder with a full-bleed photo (sleep).
 class PlaceholderPage extends StatelessWidget {
   const PlaceholderPage({
     super.key,
@@ -172,23 +172,6 @@ class PlaceholderPage extends StatelessWidget {
         imageAsset: Photos.soundscapeNight,
         note: 'Sleep sessions arrive with the Meditate hub.',
         heroTag: HeroTags.sleep,
-      );
-
-  factory PlaceholderPage.vote() => const PlaceholderPage(
-        eyebrow: 'Book vote',
-        title: 'Choose next month\'s book',
-        body: 'One vote per member. The winner becomes next month\'s book.',
-        imageAsset: Photos.empty3,
-        note: 'Voting opens with the book club step.',
-      );
-
-  factory PlaceholderPage.recommend() => const PlaceholderPage(
-        eyebrow: 'Recommend a book',
-        title: 'What should we read?',
-        body: 'Share a title, the author and why it moved you. Admins pick vote '
-            'candidates from these.',
-        imageAsset: Photos.empty1,
-        note: 'Recommendations open with the book club step.',
       );
 
   @override

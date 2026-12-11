@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../mock/mock_book_club.dart';
+import '../../player/state/sleep_timer_controller.dart' show clockProvider;
+import '../state/club_local.dart';
 import 'book_club_models.dart';
+import 'club_rules.dart';
 
 abstract interface class BookClubRepository {
   Future<ClubMonth> getCurrentMonth();
 
-  /// Pinned first (open discussion on top), then most recent activity.
+  /// Open discussion on top, then pinned announcements, then newest.
   Future<List<ClubThread>> getThreads();
   Future<ClubThread?> getThread(String id);
   Future<List<ThreadPost>> getPosts(String threadId);
@@ -15,19 +18,21 @@ abstract interface class BookClubRepository {
 }
 
 class MockBookClubRepository implements BookClubRepository {
-  const MockBookClubRepository();
+  const MockBookClubRepository({this.now = DateTime.now});
+
+  final DateTime Function() now;
 
   @override
   Future<ClubMonth> getCurrentMonth() async {
-    final now = DateTime.now();
-    return ClubMonth(month: DateTime(now.year, now.month), book: mockCurrentBook);
+    final n = now();
+    return ClubMonth(month: DateTime(n.year, n.month), book: mockCurrentBook, weeks: mockReadingWeeks);
   }
 
   @override
   Future<List<ClubThread>> getThreads() async => [...mockThreads]..sort((a, b) {
         int rank(ClubThread t) => t.isOpenDiscussion ? 0 : (t.isPinned ? 1 : 2);
         final r = rank(a).compareTo(rank(b));
-        return r != 0 ? r : b.lastActivity.compareTo(a.lastActivity);
+        return r != 0 ? r : b.createdAt.compareTo(a.createdAt);
       });
 
   @override
@@ -40,14 +45,14 @@ class MockBookClubRepository implements BookClubRepository {
         ..sort((a, b) => a.postedAt.compareTo(b.postedAt));
 
   @override
-  Future<BookPoll?> getActivePoll() async => mockActivePoll();
+  Future<BookPoll?> getActivePoll() async => mockActivePoll(now());
 
   @override
   Future<Book?> getBook(String id) async => mockBooks.where((b) => b.id == id).firstOrNull;
 }
 
 final bookClubRepositoryProvider = Provider<BookClubRepository>(
-  (ref) => const MockBookClubRepository(),
+  (ref) => MockBookClubRepository(now: ref.watch(clockProvider)),
 );
 
 final clubMonthProvider = FutureProvider<ClubMonth>(
@@ -73,3 +78,27 @@ final activePollProvider = FutureProvider<BookPoll?>(
 final bookProvider = FutureProvider.family<Book?, String>(
   (ref, id) => ref.watch(bookClubRepositoryProvider).getBook(id),
 );
+
+/// A thread's posts as the user sees them: everyone's plus their own,
+/// blocked members hidden, their own like counted.
+final threadViewProvider = Provider.family<AsyncValue<List<ThreadPost>>, String>((ref, id) {
+  final local = ref.watch(clubLocalProvider);
+  return ref.watch(threadPostsProvider(id)).whenData((posts) {
+    final all = [...posts, for (final p in local.myPosts) if (p.threadId == id) p];
+    return [
+      for (final p in ClubRules.visible(all, local.blocked.keys.toSet()))
+        local.liked.contains(p.id) ? p.copyWith(likes: p.likes + 1) : p,
+    ];
+  });
+});
+
+/// Reply count and last activity for the threads list.
+final threadStatsProvider = Provider.family<({int replies, DateTime? last}), String>((ref, id) {
+  final posts = ref.watch(threadViewProvider(id)).value ?? const [];
+  DateTime? last;
+  for (final p in posts) {
+    final t = p.postedAt;
+    if (last == null || t.isAfter(last)) last = t;
+  }
+  return (replies: posts.length, last: last);
+});

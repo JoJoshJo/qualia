@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_bottom_nav.dart';
@@ -8,6 +9,8 @@ import '../../../core/widgets/qualia_avatar.dart';
 import '../../../core/widgets/qualia_pill.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/data/session.dart';
+import '../../book_club/state/club_local.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_mode_controller.dart';
 import 'pull_cord/pull_cord.dart';
 
@@ -40,6 +43,7 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final blockedCount = ref.watch(clubLocalProvider.select((s) => s.blocked.length));
     final session = ref.watch(sessionProvider);
     final profile = session.profile;
     final user = session.user;
@@ -125,6 +129,21 @@ class ProfileScreen extends ConsumerWidget {
                         ],
                       ],
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                onTap: () => context.push(Routes.blockedUsers),
+                child: Row(
+                  children: [
+                    Icon(Icons.block_rounded, color: context.colors.accent),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('Blocked users', style: AppText.body(weight: FontWeight.w500))),
+                    if (blockedCount > 0) Text('$blockedCount', style: AppText.sub(context)),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
                   ],
                 ),
               ),

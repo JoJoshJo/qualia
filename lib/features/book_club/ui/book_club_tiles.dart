@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
@@ -7,6 +9,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../data/book_club_models.dart';
+import '../data/book_club_repository.dart';
 import 'book_cover.dart';
 
 void openBook(BuildContext context, Book b) => context.push(Routes.book(b.id), extra: b);
@@ -92,72 +95,137 @@ class GoldChip extends StatelessWidget {
   }
 }
 
-/// A thread in the list. The open discussion gets a gold border.
-class ThreadRow extends StatelessWidget {
+/// "Where to get it" links; they open in the browser.
+class BookLinks extends StatelessWidget {
+  const BookLinks({super.key, required this.book});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (book.links.isEmpty) return Text(book.whereToGet, style: AppText.sub(context));
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final l in book.links)
+          Semantics(
+            link: true,
+            label: '${l.label}, opens in your browser',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => openLink(context, l.url),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: c.glassFill,
+                  border: Border.all(color: c.glassBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l.label, style: AppText.body(size: 12, weight: FontWeight.w500, color: c.text)),
+                    const SizedBox(width: 4),
+                    Icon(Icons.open_in_new_rounded, size: 13, color: c.accent),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+Future<void> openLink(BuildContext context, String url) async {
+  final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).catchError((Object _) => false);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn\'t open the link.')));
+  }
+}
+
+/// A thread in the list: title, reply count, last activity. The open
+/// discussion gets a gold border; locked threads show a lock.
+class ThreadRow extends ConsumerWidget {
   const ThreadRow({super.key, required this.thread});
 
   final ClubThread thread;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(threadStatsProvider(thread.id));
+    final last = stats.last ?? thread.createdAt;
     final icon = thread.isOpenDiscussion
         ? Icons.forum_outlined
         : thread.isLocked
             ? Icons.lock_outline_rounded
             : Icons.menu_book_outlined;
-    return GlassCard(
-      padding: const EdgeInsets.all(14),
-      radius: 20,
-      borderColor: thread.isOpenDiscussion ? context.colors.highlightBorder : null,
-      onTap: () => openThread(context, thread),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: thread.isOpenDiscussion ? context.colors.gold : null,
-              color: thread.isOpenDiscussion ? null : context.colors.glassFill,
+    final c = context.colors;
+    return Semantics(
+      label: [
+        thread.title,
+        if (thread.isPinned) 'pinned',
+        if (thread.isLocked) 'locked',
+        '${stats.replies} ${stats.replies == 1 ? 'reply' : 'replies'}',
+        'last activity ${Format.relative(last)}',
+      ].join(', '),
+      button: true,
+      excludeSemantics: true,
+      child: GlassCard(
+        padding: const EdgeInsets.all(14),
+        radius: 20,
+        borderColor: thread.isOpenDiscussion ? c.highlightBorder : null,
+        onTap: () => openThread(context, thread),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: thread.isOpenDiscussion ? c.gold : null,
+                color: thread.isOpenDiscussion ? null : c.glassFill,
+              ),
+              child: Icon(icon, size: 20, color: thread.isOpenDiscussion ? c.onAccent : c.textSecondary),
             ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: thread.isOpenDiscussion ? context.colors.onAccent : context.colors.textSecondary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        thread.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.body(size: 14, weight: FontWeight.w500),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          thread.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.body(size: 14, weight: FontWeight.w500),
+                        ),
                       ),
-                    ),
-                    if (thread.isPinned) ...[
-                      const SizedBox(width: 6),
-                      Icon(Icons.push_pin_rounded, size: 14, color: context.colors.accent),
+                      if (thread.isLocked) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.lock_rounded, size: 13, color: c.textSecondary),
+                      ],
+                      if (thread.isPinned) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.push_pin_rounded, size: 14, color: c.accent),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${thread.authorName} · ${thread.replyCount} replies · '
-                  '${Format.relative(thread.lastActivity)}',
-                  style: AppText.sub(context),
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${stats.replies} ${stats.replies == 1 ? 'reply' : 'replies'} · ${Format.relative(last)}',
+                    style: AppText.sub(context),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
-        ],
+            Icon(Icons.chevron_right_rounded, color: c.textSecondary),
+          ],
+        ),
       ),
     );
   }

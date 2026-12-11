@@ -110,7 +110,7 @@ void main() {
       await t.tap(find.text('Open discussion'));
       await t.pump();
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('Replies'), findsOneWidget);
+      expect(find.text('Add to the discussion…'), findsOneWidget);
       await t.tap(find.byTooltip('Back'));
       await t.pump();
       await t.pump(const Duration(seconds: 1));

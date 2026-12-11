@@ -53,7 +53,15 @@ class DetailScaffold extends StatelessWidget {
     this.fullBleedHeader = false,
     this.headerHeight = 360,
     this.bottomBar,
+    this.bottomBarHeight = _barHeight,
+    this.onRefresh,
   });
+
+  /// Room the pinned [bottomBar] needs (a 52 px button by default).
+  final double bottomBarHeight;
+
+  /// Pull to refresh, when given.
+  final Future<void> Function()? onRefresh;
 
   /// Pinned above the safe area at the bottom (e.g. a Start button); the
   /// content scrolls behind it under a soft fade.
@@ -69,6 +77,20 @@ class DetailScaffold extends StatelessWidget {
   final bool fullBleedHeader;
   final double headerHeight;
   final List<Widget> children;
+
+  Widget _refreshable(Widget list) {
+    final refresh = onRefresh;
+    if (refresh == null) return list;
+    return Builder(
+      builder: (context) => RefreshIndicator(
+        onRefresh: refresh,
+        color: context.colors.accent,
+        backgroundColor: context.colors.surface,
+        edgeOffset: MediaQuery.paddingOf(context).top,
+        child: list,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +111,10 @@ class DetailScaffold extends StatelessWidget {
         body: Stack(
           children: [
             StaggerScope(
-              child: ListView(
+              child: _refreshable(ListView(
+                physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.only(
-                  bottom: bar == null ? 40 + bottom : _fade + _barHeight + _barBottomGap + bottom + 16,
+                  bottom: bar == null ? 40 + bottom : _fade + bottomBarHeight + _barBottomGap + bottom + 16,
                 ),
                 children: [
                   if (header != null && fullBleedHeader)
@@ -139,7 +162,7 @@ class DetailScaffold extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
+              )),
             ),
             if (bar != null)
               Positioned(

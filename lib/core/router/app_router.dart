@@ -8,14 +8,16 @@ import '../../features/auth/data/session.dart';
 import '../../features/auth/ui/email_auth_screen.dart';
 import '../../features/auth/ui/welcome_screen.dart';
 import '../../features/book_club/data/book_club_models.dart';
+import '../../features/book_club/ui/blocked_users_page.dart';
 import '../../features/book_club/ui/book_club_screen.dart';
+import '../../features/book_club/ui/recommend_page.dart';
+import '../../features/book_club/ui/thread_page.dart';
 import '../../features/breathing/ui/breathe_setup_page.dart';
 import '../../features/breathing/ui/breathing_session_page.dart';
 import '../../features/details/ui/audio_detail_page.dart';
 import '../../features/details/ui/book_detail_page.dart';
 import '../../features/details/ui/episode_detail_page.dart';
 import '../../features/details/ui/meditate_pages.dart';
-import '../../features/details/ui/thread_detail_page.dart';
 import '../../features/home/ui/home_screen.dart';
 import '../../features/meditate/ui/meditate_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
@@ -115,7 +117,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             id: s.pathParameters['id']!,
             initial: _extra<Book>(s),
           )),
-      _detail('/thread/:id', (s) => ThreadDetailPage(
+      _detail('/thread/:id', (s) => ThreadPage(
             id: s.pathParameters['id']!,
             initial: _extra<ClubThread>(s),
           )),
@@ -127,8 +129,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       _detail(Routes.sleep, (_) => PlaceholderPage.sleep()),
       _detail(Routes.plan, (_) => const MyPlanPage()),
       _detail(Routes.planQuiz, (s) => PlanQuizPage(returnToPlan: s.extra == true)),
-      _detail(Routes.vote, (_) => PlaceholderPage.vote()),
-      _detail(Routes.recommend, (_) => PlaceholderPage.recommend()),
+      _detail(Routes.recommend, (_) => const RecommendPage()),
+      _detail(Routes.blockedUsers, (_) => const BlockedUsersPage()),
       GoRoute(
         path: Routes.player,
         parentNavigatorKey: _rootKey,

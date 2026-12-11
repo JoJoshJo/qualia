@@ -69,6 +69,8 @@ class BookDetailPage extends ConsumerWidget {
                   children: [
                     Text('Where to get it', style: AppText.body(weight: FontWeight.w500)),
                     Text(book.whereToGet, style: AppText.sub(context)),
+                    const SizedBox(height: 10),
+                    BookLinks(book: book),
                   ],
                 ),
               ),

@@ -29,8 +29,8 @@ abstract final class Routes {
   static const stanAudio = '/stan';
   static const plan = '/plan';
   static const planQuiz = '/plan-quiz';
-  static const vote = '/vote';
   static const recommend = '/recommend';
+  static const blockedUsers = '/blocked-users';
   static const player = '/player';
 
   static const authRoutes = {welcome, signUp, logIn};
