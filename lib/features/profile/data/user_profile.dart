@@ -20,6 +20,21 @@ class UserProfile {
   /// Small JPEG picked from the gallery (kept on-device until Storage exists).
   final Uint8List? photo;
 
+  UserProfile copyWith({
+    String? displayName,
+    String? username,
+    List<String>? interests,
+    Uint8List? photo,
+    bool clearPhoto = false,
+  }) =>
+      UserProfile(
+        displayName: displayName ?? this.displayName,
+        username: username ?? this.username,
+        interests: interests ?? this.interests,
+        termsAcceptedAt: termsAcceptedAt,
+        photo: clearPhoto ? null : (photo ?? this.photo),
+      );
+
   String get firstName => displayName.trim().split(RegExp(r'\s+')).first;
 
   Map<String, Object?> toJson() => {

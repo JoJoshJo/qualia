@@ -180,7 +180,9 @@ void main() {
       await tapTab(t, 'Profile');
       final prefs = await SharedPreferences.getInstance();
 
-      await t.ensureVisible(find.text('Dark'));
+      // Mid-screen, clear of the nav bar.
+      await Scrollable.ensureVisible(t.element(find.text('Dark')), alignment: 0.5);
+      await t.pump();
       await t.tap(find.text('Dark'));
       await _settleTheme(t);
       expect(prefs.getString(ThemeModeController.prefsKey), 'dark');

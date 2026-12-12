@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../saved/saved_controller.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/theme/app_theme.dart';
@@ -43,16 +44,31 @@ class AudioDetailPage extends ConsumerWidget {
             Text(
               '${post.authorName} · ${Format.duration(post.durationSec)} · '
               '${Format.shortDate(post.publishedAt)}',
-              style: AppText.body(size: 13, color: context.colors.textSecondary),
+              style: AppText.body(
+                size: 13,
+                color: context.colors.textSecondary,
+              ),
             ),
           ],
         ),
-        PlayTrackButton(track: Playable.audio(post), coverTag: HeroTags.audio(post.id)),
+        PlayTrackButton(
+          track: Playable.audio(post),
+          coverTag: HeroTags.audio(post.id),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SaveButton(kind: SavedKind.audio, id: post.id),
+        ),
         Text(
           post.description,
-          style: AppText.body(size: 15, color: context.colors.textSecondary).copyWith(height: 1.55),
+          style: AppText.body(
+            size: 15,
+            color: context.colors.textSecondary,
+          ).copyWith(height: 1.55),
         ),
-        const ComingSoonNote('Save and download come with the audio library.'),
+        const ComingSoonNote(
+          'Downloads for offline listening come with the audio library.',
+        ),
       ],
     );
   }

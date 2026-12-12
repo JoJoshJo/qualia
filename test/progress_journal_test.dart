@@ -11,6 +11,7 @@ import 'package:qualia/features/journal/ui/journal_entry_page.dart';
 import 'package:qualia/features/plan/data/plan_progress.dart';
 import 'package:qualia/features/player/audio/audio_backend.dart';
 import 'package:qualia/features/player/data/playable.dart';
+import 'package:qualia/features/player/data/sleep_timer.dart';
 import 'package:qualia/features/player/state/mixer_controller.dart';
 import 'package:qualia/features/player/state/player_controller.dart';
 import 'package:qualia/features/player/state/sleep_timer_controller.dart';
@@ -202,6 +203,60 @@ void main() {
       expect(offer.title, '12 minutes of Rain · Ocean');
       final log = c.read(practiceSessionsProvider);
       expect(log.map((x) => x.id), contains(offer.sessionId), reason: 'linked to a logged session');
+    });
+
+    test('sleep timer stopping the mix: no sheet, but the time still counts', () async {
+      final mixer = c.read(mixerProvider.notifier);
+      final timer = c.read(sleepTimerProvider.notifier);
+      await mixer.solo('rain');
+      timer.set(const SleepTimerChoice.minutes(30));
+      now = now.add(const Duration(minutes: 30));
+      timer.tick();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(mixerProvider).playing, isFalse);
+      expect(c.read(reflectionOfferProvider), isNull);
+      final log = c.read(practiceSessionsProvider);
+      expect([for (final x in log) (x.type, x.pattern, x.seconds)], [(sound, 'rain', 1800)]);
+
+      // The next stop by the user is offered as usual.
+      await mixer.play();
+      now = now.add(const Duration(minutes: 6));
+      await mixer.pause();
+      expect(c.read(reflectionOfferProvider)?.title, '6 minutes of Rain');
+    });
+
+    test('lock screen or headphones pause, or the system stops it: no sheet', () async {
+      final mixer = c.read(mixerProvider.notifier);
+      await mixer.solo('rain');
+      now = now.add(const Duration(minutes: 20));
+      backend.remotePauseLoops();
+      expect(c.read(mixerProvider).playing, isFalse);
+      expect(c.read(reflectionOfferProvider), isNull);
+
+      await mixer.play();
+      now = now.add(const Duration(minutes: 20));
+      backend.remoteStop();
+      expect(c.read(mixerProvider).isEmpty, isTrue);
+      expect(c.read(reflectionOfferProvider), isNull);
+    });
+
+    test('user stops: pause, removing the last sound, or closing the mix', () async {
+      final mixer = c.read(mixerProvider.notifier);
+      for (final stop in <Future<void> Function()>[
+        mixer.togglePlay,
+        () => mixer.toggle('rain').then((_) {}),
+        mixer.clear,
+      ]) {
+        c.read(reflectionOfferProvider.notifier).clear();
+        if (c.read(mixerProvider).isEmpty) {
+          await mixer.solo('rain');
+        } else {
+          await mixer.play();
+        }
+        now = now.add(const Duration(minutes: 5));
+        await stop();
+        expect(c.read(reflectionOfferProvider)?.title, '5 minutes of Rain');
+      }
     });
 
     test('sounds under a breathing session are not offered', () async {

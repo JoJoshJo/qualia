@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_mode_controller.dart';
 import '../../../core/widgets/glass_bottom_nav.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/qualia_avatar.dart';
@@ -10,42 +12,21 @@ import '../../../core/widgets/qualia_pill.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/data/session.dart';
 import '../../book_club/state/club_local.dart';
-import '../../../core/router/routes.dart';
-import '../../../core/theme/theme_mode_controller.dart';
 import '../../journal/state/journal_controller.dart';
+import '../../saved/saved_controller.dart';
+import '../../settings/state/account.dart';
+import '../../settings/state/settings.dart';
+import '../../settings/ui/about_page.dart';
 import 'profile_stats_card.dart';
 import 'pull_cord/pull_cord.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'Your profile and interests are only stored on this phone for now, '
-          'so signing out clears them.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancel', style: AppText.body(color: context.colors.textSecondary)),
-          ),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
-        ],
-      ),
-    );
-    if (ok ?? false) {
-      // The router redirect returns us to /welcome.
-      await ref.read(sessionProvider.notifier).signOut();
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final blockedCount = ref.watch(clubLocalProvider.select((s) => s.blocked.length));
+    final savedCount = ref.watch(savedProvider.select((s) => s.length));
     final session = ref.watch(sessionProvider);
     final profile = session.profile;
     final user = session.user;
@@ -56,8 +37,15 @@ class ProfileScreen extends ConsumerWidget {
       SignInMethod.google => 'Google',
       SignInMethod.email => 'email',
     };
-
     final themeMode = ref.watch(themeModeProvider);
+    final motion = ref.watch(motionSettingProvider);
+    final c = context.colors;
+
+    Widget gap([double h = 12]) => SizedBox(height: h);
+    Widget section(String title) => Padding(
+          padding: const EdgeInsets.only(top: 28, bottom: 10),
+          child: Text(title, style: AppText.sub(context)),
+        );
 
     return Stack(
       children: [
@@ -68,125 +56,120 @@ class ProfileScreen extends ConsumerWidget {
               20,
               24,
               20,
-              GlassBottomNav.barHeight +
-                  GlassBottomNav.margin * 2 +
-                  MediaQuery.paddingOf(context).bottom,
+              GlassBottomNav.barHeight + GlassBottomNav.margin * 2 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-              Center(
-                child: QualiaAvatar(photo: profile.photo, name: profile.displayName, size: 104),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                profile.displayName,
-                textAlign: TextAlign.center,
-                style: AppText.display(size: 30),
-              ),
-              const SizedBox(height: 4),
+              Center(child: QualiaAvatar(photo: profile.photo, name: profile.displayName, size: 104)),
+              gap(18),
+              Text(profile.displayName, textAlign: TextAlign.center, style: AppText.display(size: 30)),
+              gap(4),
               Text(
                 '@${profile.username}',
                 textAlign: TextAlign.center,
-                style: AppText.body(size: 14, color: context.colors.textSecondary),
+                style: AppText.body(size: 14, color: c.textSecondary),
               ),
-              const SizedBox(height: 22),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => context.push(Routes.editProfile),
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Edit profile'),
+                ),
+              ),
+              gap(10),
               const ProfileStatsCard(),
-              const SizedBox(height: 12),
-              _Row(
+              gap(),
+              SettingsRow(
                 icon: Icons.edit_note_rounded,
                 label: 'Journal',
                 detail: 'Private',
                 onTap: () => context.push(Routes.journal),
               ),
-              const SizedBox(height: 12),
-              _Row(
-                icon: Icons.insights_rounded,
-                label: 'Progress',
-                onTap: () => context.push(Routes.progress),
+              gap(),
+              SettingsRow(icon: Icons.insights_rounded, label: 'Progress', onTap: () => context.push(Routes.progress)),
+              gap(),
+              SettingsRow(
+                icon: Icons.bookmark_border_rounded,
+                label: 'Saved',
+                detail: savedCount > 0 ? '$savedCount' : null,
+                onTap: () => context.push(Routes.saved),
               ),
-              const SizedBox(height: 28),
-              Text('Interests', style: AppText.sub(context)),
-              const SizedBox(height: 10),
+              section('Interests'),
               Wrap(
                 spacing: 6,
                 runSpacing: 8,
-                children: [
-                  for (final interest in profile.interests)
-                    QualiaPill(label: interest, active: true),
+                children: [for (final interest in profile.interests) QualiaPill(label: interest, active: true)],
+              ),
+              section('Settings'),
+              _Choice(
+                icon: Icons.contrast_rounded,
+                label: 'Appearance',
+                options: [
+                  for (final (mode, label) in const [
+                    (ThemeMode.system, 'System'),
+                    (ThemeMode.dark, 'Dark'),
+                    (ThemeMode.light, 'Light'),
+                  ])
+                    (label, themeMode == mode, () => ref.read(themeModeProvider.notifier).set(mode)),
                 ],
               ),
-              const SizedBox(height: 28),
-              Text('Settings', style: AppText.sub(context)),
-              const SizedBox(height: 10),
-              GlassCard(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.contrast_rounded, color: context.colors.accent),
-                        const SizedBox(width: 12),
-                        Text('Appearance', style: AppText.body(weight: FontWeight.w500)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        for (final (mode, label) in const [
-                          (ThemeMode.system, 'System'),
-                          (ThemeMode.dark, 'Dark'),
-                          (ThemeMode.light, 'Light'),
-                        ]) ...[
-                          if (mode != ThemeMode.system) const SizedBox(width: 8),
-                          QualiaPill(
-                            label: label,
-                            active: themeMode == mode,
-                            onTap: () => ref.read(themeModeProvider.notifier).set(mode),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
+              gap(),
+              _Choice(
+                icon: Icons.motion_photos_off_outlined,
+                label: 'Reduce motion',
+                hint: 'Simple fades instead of movement.',
+                options: [
+                  for (final (m, label) in const [
+                    (MotionSetting.system, 'Phone setting'),
+                    (MotionSetting.reduced, 'On'),
+                  ])
+                    (label, motion == m, () => ref.read(motionSettingProvider.notifier).set(m)),
+                ],
               ),
-              const SizedBox(height: 12),
-              GlassCard(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              gap(),
+              SettingsRow(
+                icon: Icons.notifications_none_rounded,
+                label: 'Notifications',
+                onTap: () => context.push(Routes.notifications),
+              ),
+              gap(),
+              SettingsRow(
+                icon: Icons.block_rounded,
+                label: 'Blocked users',
+                detail: blockedCount > 0 ? '$blockedCount' : null,
                 onTap: () => context.push(Routes.blockedUsers),
-                child: Row(
-                  children: [
-                    Icon(Icons.block_rounded, color: context.colors.accent),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text('Blocked users', style: AppText.body(weight: FontWeight.w500))),
-                    if (blockedCount > 0) Text('$blockedCount', style: AppText.sub(context)),
-                    const SizedBox(width: 4),
-                    Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
-                  ],
-                ),
               ),
-              const SizedBox(height: 12),
-              _Row(
+              gap(),
+              SettingsRow(
                 icon: Icons.delete_sweep_outlined,
                 label: 'Delete all my journal entries',
                 onTap: () => confirmDeleteJournal(context, ref),
               ),
-              const SizedBox(height: 28),
-              Text('Account', style: AppText.sub(context)),
-              const SizedBox(height: 10),
+              section('About'),
+              for (final (i, doc) in AboutDoc.values.indexed) ...[
+                if (i > 0) gap(),
+                SettingsRow(
+                  icon: switch (doc) {
+                    AboutDoc.terms => Icons.description_outlined,
+                    AboutDoc.privacy => Icons.lock_outline_rounded,
+                    AboutDoc.rules => Icons.favorite_outline_rounded,
+                    AboutDoc.contact => Icons.mail_outline_rounded,
+                  },
+                  label: doc.title,
+                  onTap: () => context.push(Routes.about(doc.name)),
+                ),
+              ],
+              section('Account'),
               GlassCard(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Row(
                   children: [
-                    Icon(Icons.verified_user_outlined, color: context.colors.accent),
+                    Icon(Icons.verified_user_outlined, color: c.accent),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Signed in with $method',
-                            style: AppText.body(weight: FontWeight.w500),
-                          ),
+                          Text('Signed in with $method', style: AppText.body(weight: FontWeight.w500)),
                           if (user.email != null) Text(user.email!, style: AppText.sub(context)),
                         ],
                       ),
@@ -194,23 +177,18 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              GlassCard(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                onTap: () => _confirmSignOut(context, ref),
-                child: Row(
-                  children: [
-                    Icon(Icons.logout_rounded, color: context.colors.error),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Sign out',
-                        style: AppText.body(weight: FontWeight.w500, color: context.colors.error),
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
-                  ],
-                ),
+              gap(),
+              SettingsRow(
+                icon: Icons.logout_rounded,
+                label: 'Sign out',
+                onTap: () => confirmSignOut(context, ref),
+              ),
+              gap(),
+              SettingsRow(
+                icon: Icons.person_remove_outlined,
+                label: 'Delete account',
+                danger: true,
+                onTap: () => confirmDeleteAccount(context, ref),
               ),
             ],
           ),
@@ -222,29 +200,123 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.label, required this.onTap, this.detail});
+/// A tappable settings row with an optional detail on the right.
+class SettingsRow extends StatelessWidget {
+  const SettingsRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.detail,
+    this.danger = false,
+  });
 
   final IconData icon;
   final String label;
   final String? detail;
   final VoidCallback onTap;
+  final bool danger;
 
   @override
-  Widget build(BuildContext context) => GlassCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        onTap: onTap,
-        child: Row(
-          children: [
-            Icon(icon, color: context.colors.accent),
-            const SizedBox(width: 12),
-            Expanded(child: Text(label, style: AppText.body(weight: FontWeight.w500))),
-            if (detail != null) Text(detail!, style: AppText.sub(context)),
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Icon(icon, color: danger ? c.error : c.accent),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(label, style: AppText.body(weight: FontWeight.w500, color: danger ? c.error : null)),
+          ),
+          if (detail != null) Text(detail!, style: AppText.sub(context)),
+          const SizedBox(width: 4),
+          Icon(Icons.chevron_right_rounded, color: c.textSecondary),
+        ],
+      ),
+    );
+  }
+}
+
+/// A settings card with pill choices.
+class _Choice extends StatelessWidget {
+  const _Choice({required this.icon, required this.label, required this.options, this.hint});
+
+  final IconData icon;
+  final String label;
+  final String? hint;
+  final List<(String, bool, VoidCallback)> options;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: context.colors.accent),
+              const SizedBox(width: 12),
+              Text(label, style: AppText.body(weight: FontWeight.w500)),
+            ],
+          ),
+          if (hint != null) ...[
+            const SizedBox(height: 4),
+            Text(hint!, style: AppText.sub(context, size: 13)),
           ],
-        ),
-      );
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final (l, active, onTap) in options) QualiaPill(label: l, active: active, onTap: onTap)],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<bool> _ask(BuildContext context, String title, String body, String action) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: Text(action)),
+        ],
+      ),
+    ) ??
+    false;
+
+Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final ok = await _ask(
+    context,
+    'Sign out?',
+    'Everything is kept only on this phone for now, so signing out removes your '
+        'profile, journal, plan, progress and saved items from it.',
+    'Sign out',
+  );
+  // The router redirect returns us to /welcome.
+  if (ok) await ref.read(accountActionsProvider).signOut();
+}
+
+/// Apple requires account deletion in the app. Asks twice.
+Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  if (!await _ask(
+    context,
+    'Delete your account?',
+    'This deletes your profile, journal, plan, progress, saved items and book club posts.',
+    'Continue',
+  )) {
+    return;
+  }
+  if (!context.mounted) return;
+  if (!await _ask(context, 'Are you sure?', 'This can\'t be undone.', 'Delete account')) return;
+  await ref.read(accountActionsProvider).deleteAccount();
 }
 
 /// Settings → "Delete all my journal entries". Asks twice.
@@ -254,23 +326,12 @@ Future<void> confirmDeleteJournal(BuildContext context, WidgetRef ref) async {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your journal is already empty.')));
     return;
   }
-  Future<bool> ask(String title, String body, String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (d) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-            TextButton(onPressed: () => Navigator.pop(d, true), child: Text(action)),
-          ],
-        ),
-      ) ??
-      false;
   final entries = count == 1 ? '1 entry' : '$count entries';
-  if (!await ask('Delete all journal entries?', 'This deletes $entries from this phone.', 'Continue')) return;
+  if (!await _ask(context, 'Delete all journal entries?', 'This deletes $entries from this phone.', 'Continue')) {
+    return;
+  }
   if (!context.mounted) return;
-  if (!await ask('Are you sure?', 'They can\'t be recovered.', 'Delete all')) return;
+  if (!await _ask(context, 'Are you sure?', 'They can\'t be recovered.', 'Delete all')) return;
   await ref.read(journalProvider.notifier).deleteAll();
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Journal entries deleted.')));

@@ -12,6 +12,10 @@ import '../../features/book_club/ui/blocked_users_page.dart';
 import '../../features/journal/ui/journal_entry_page.dart';
 import '../../features/journal/ui/journal_page.dart';
 import '../../features/progress/ui/progress_page.dart';
+import '../../features/saved/saved_page.dart';
+import '../../features/settings/ui/about_page.dart';
+import '../../features/settings/ui/edit_profile_page.dart';
+import '../../features/settings/ui/notifications_page.dart';
 import '../../features/book_club/ui/book_club_screen.dart';
 import '../../features/book_club/ui/recommend_page.dart';
 import '../../features/book_club/ui/thread_page.dart';
@@ -49,12 +53,15 @@ GoRoute _detail(String path, Widget Function(GoRouterState s) build) => GoRoute(
       pageBuilder: (context, state) => fadeRisePage(state: state, child: build(state)),
     );
 
+(bool, bool) _gate(Session s) => (s.signedIn, s.onboarded);
+
 T? _extra<T>(GoRouterState s) => s.extra is T ? s.extra as T : null;
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // Re-run redirects whenever sign-in / onboarding state changes.
-  final refresh = ValueNotifier<Session>(ref.read(sessionProvider));
-  ref.listen(sessionProvider, (_, next) => refresh.value = next);
+  // Re-run redirects only when sign-in / onboarding changes (not on every
+  // profile edit, which would rebuild the page stack).
+  final refresh = ValueNotifier<(bool, bool)>(_gate(ref.read(sessionProvider)));
+  ref.listen(sessionProvider.select(_gate), (_, next) => refresh.value = next);
 
   final router = GoRouter(
     navigatorKey: _rootKey,
@@ -139,6 +146,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             args: s.extra is JournalEntryArgs ? s.extra! as JournalEntryArgs : const JournalEntryArgs(),
           )),
       _detail(Routes.progress, (_) => const ProgressPage()),
+      _detail(Routes.editProfile, (_) => const EditProfilePage()),
+      _detail(Routes.saved, (_) => const SavedPage()),
+      _detail(Routes.notifications, (_) => const NotificationsPage()),
+      _detail('/about/:doc', (s) => AboutPage(doc: AboutDoc.byName(s.pathParameters['doc']!) ?? AboutDoc.terms)),
       GoRoute(
         path: Routes.player,
         parentNavigatorKey: _rootKey,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
+import 'features/settings/state/settings.dart';
 
 class QualiaApp extends ConsumerWidget {
   const QualiaApp({super.key});
@@ -35,7 +36,7 @@ class QualiaApp extends ConsumerWidget {
             statusBarBrightness: dark ? Brightness.dark : Brightness.light,
             systemNavigationBarIconBrightness: icons,
           ),
-          child: child!,
+          child: MotionScope(child: child!),
         );
       },
     );

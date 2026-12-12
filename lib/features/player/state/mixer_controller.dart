@@ -35,6 +35,18 @@ class MixerState {
 
 enum MixToggle { added, removed, full }
 
+/// Who stopped the mix. Only a stop by the user offers a reflection.
+enum MixStop {
+  /// Pause, remove the last sound or close it in the app.
+  user,
+
+  /// The sleep timer ran out.
+  timer,
+
+  /// The lock screen, headphones or the system (a call, another app).
+  system,
+}
+
 /// Ambient sound mixer: up to three looping sounds with their own volume.
 /// Plays under a voice track if one is playing.
 class MixerController extends Notifier<MixerState> {
@@ -56,6 +68,9 @@ class MixerController extends Notifier<MixerState> {
   /// Set while a breathing session plays sound under itself: that's part
   /// of the breathing session, so no sound finish sheet.
   bool guided = false;
+
+  /// Why the mix is about to stop; set just before the state changes.
+  MixStop? _stopBy;
 
   @override
   set state(MixerState value) {
@@ -87,7 +102,10 @@ class MixerController extends Notifier<MixerState> {
     } else if (_spanStart != null) {
       final seconds = now.difference(_spanStart!).inSeconds;
       final id = _spanSessionId;
-      if (!guided && id != null && ReflectionRules.offers(PracticeSession.sound, seconds)) {
+      if (!guided &&
+          _stopBy == MixStop.user &&
+          id != null &&
+          ReflectionRules.offers(PracticeSession.sound, seconds)) {
         final m = (seconds / 60).round();
         ref.read(reflectionOfferProvider.notifier).offer(FinishedSession(
               sessionId: id,
@@ -98,6 +116,7 @@ class MixerController extends Notifier<MixerState> {
       _spanStart = null;
       _spanSessionId = null;
     }
+    _stopBy = null;
   }
 
   @override
@@ -109,9 +128,14 @@ class MixerController extends Notifier<MixerState> {
     final subs = [
       // The lock screen / headphones can pause and resume the mix.
       backend.loopsPlaying.listen((p) {
-        if (p != state.playing) state = MixerState(sounds: state.sounds, playing: p && !state.isEmpty);
+        if (p == state.playing) return;
+        _stopBy = MixStop.system;
+        state = MixerState(sounds: state.sounds, playing: p && !state.isEmpty);
       }),
-      backend.stopped.listen((_) => state = const MixerState()),
+      backend.stopped.listen((_) {
+        _stopBy = MixStop.system;
+        state = const MixerState();
+      }),
     ];
     ref.onDispose(() {
       for (final s in subs) {
@@ -153,6 +177,7 @@ class MixerController extends Notifier<MixerState> {
   Future<void> remove(String id) async {
     if (!state.contains(id)) return;
     final sounds = state.sounds.where((s) => s.sound.id != id).toList();
+    _stopBy = MixStop.user;
     state = MixerState(sounds: sounds, playing: state.playing && sounds.isNotEmpty);
     _describe();
     await _backend.removeLoop(id);
@@ -174,7 +199,10 @@ class MixerController extends Notifier<MixerState> {
     await _backend.playLoops();
   }
 
-  Future<void> pause() async {
+  /// Pause the mix. [by] says who: only the user's own stop (5 min or
+  /// more) offers a reflection, never the sleep timer.
+  Future<void> pause({MixStop by = MixStop.user}) async {
+    _stopBy = by;
     state = MixerState(sounds: state.sounds, playing: false);
     await _backend.pauseLoops();
   }

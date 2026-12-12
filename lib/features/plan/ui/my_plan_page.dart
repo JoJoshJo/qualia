@@ -122,7 +122,7 @@ class _MyPlanPageState extends ConsumerState<MyPlanPage> {
             ),
           ],
         ),
-        _ReminderCard(plan: plan),
+        ReminderCard(plan: plan),
         Center(
           child: TextButton.icon(
             onPressed: () => context.push(Routes.planQuiz, extra: true),
@@ -306,8 +306,9 @@ class _DayDot extends StatelessWidget {
   }
 }
 
-class _ReminderCard extends ConsumerWidget {
-  const _ReminderCard({required this.plan});
+/// Plan reminders: on/off and time. Also on Profile → Notifications.
+class ReminderCard extends ConsumerWidget {
+  const ReminderCard({super.key, required this.plan});
 
   final Plan plan;
 

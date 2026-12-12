@@ -34,6 +34,10 @@ abstract final class Routes {
   static const journal = '/journal';
   static const journalEntry = '/journal-entry';
   static const progress = '/progress';
+  static const editProfile = '/edit-profile';
+  static const saved = '/saved';
+  static const notifications = '/notifications';
+  static String about(String doc) => '/about/$doc';
   static const player = '/player';
 
   static const authRoutes = {welcome, signUp, logIn};

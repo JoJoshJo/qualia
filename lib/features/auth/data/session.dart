@@ -46,7 +46,11 @@ class SessionController extends Notifier<Session> {
     state = Session(user: state.user, profile: profile);
   }
 
-  /// Clears everything stored on the device.
+  /// Edit profile: name, username, photo, interests.
+  Future<void> updateProfile(UserProfile profile) => completeOnboarding(profile);
+
+  /// Signs out and clears the profile. Use AccountActions to also clear
+  /// the person's other data on the phone.
   Future<void> signOut() async {
     await _auth.signOut();
     await _profiles.clear();

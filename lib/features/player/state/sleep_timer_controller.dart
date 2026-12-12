@@ -80,7 +80,7 @@ class SleepTimerController extends Notifier<SleepTimerState> {
     state = const SleepTimerState.off();
     final player = ref.read(playerProvider);
     if (player.status.playing) await ref.read(playerProvider.notifier).toggle();
-    await ref.read(mixerProvider.notifier).pause();
+    await ref.read(mixerProvider.notifier).pause(by: MixStop.timer);
     _setVolume(1);
   }
 
