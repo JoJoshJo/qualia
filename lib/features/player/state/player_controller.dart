@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format.dart';
 import '../../../core/storage/prefs.dart';
 import '../../breathing/data/practice_log.dart';
+import '../../journal/state/reflection_offer.dart';
 import '../audio/audio_backend.dart';
 import '../data/playable.dart';
 import '../data/resume_store.dart';
@@ -42,7 +44,12 @@ class PlayerController extends Notifier<PlayerState> {
   Duration _lastSaved = Duration.zero;
 
   /// Stan's audio counts as practice once, when played to the end or 90%.
+  /// Podcast episodes count as listened at 90% too.
   bool _counted = false;
+  String? _countedId;
+
+  /// The finish sheet is offered once per play to the end of Stan's audio.
+  bool _offered = false;
   static const countedAt = 0.9;
 
   @override
@@ -71,6 +78,7 @@ class PlayerController extends Notifier<PlayerState> {
     }
     await _saveNow();
     _counted = false;
+    _offered = false;
     final start = resumePosition(track);
     _lastSaved = start;
     state = PlayerState(
@@ -89,6 +97,7 @@ class PlayerController extends Notifier<PlayerState> {
     } else {
       if (state.status.completed) {
         _counted = false;
+        _offered = false;
         await _backend.seekVoice(Duration.zero);
       }
       await _backend.playVoice();
@@ -138,17 +147,34 @@ class PlayerController extends Notifier<PlayerState> {
   }
 
   void _maybeCount(Playable track, VoiceStatus s) {
-    if (_counted || track.kind != PlayableKind.audio || s.loading) return;
+    if (s.loading) return;
     final d = state.duration;
-    final far = d != null && d > Duration.zero && s.position.inMilliseconds >= d.inMilliseconds * countedAt;
-    if (!s.completed && !far) return;
-    _counted = true;
-    ref.read(practiceLogProvider).add(PracticeSession(
-          type: PracticeSession.audio,
-          pattern: track.id,
-          seconds: (d ?? s.position).inSeconds,
-          date: ref.read(clockProvider)(),
-        ));
+    if (!_counted) {
+      final far = d != null && d > Duration.zero && s.position.inMilliseconds >= d.inMilliseconds * countedAt;
+      if (!s.completed && !far) return;
+      _counted = true;
+      final session = PracticeSession(
+        type: track.kind == PlayableKind.audio ? PracticeSession.audio : PracticeSession.episode,
+        pattern: track.id,
+        seconds: (d ?? s.position).inSeconds,
+        date: ref.read(clockProvider)(),
+      );
+      _countedId = session.id;
+      ref.read(practiceLogProvider).add(session);
+    }
+    final id = _countedId;
+    if (s.completed && !_offered && id != null &&
+        ReflectionRules.offers(
+            track.kind == PlayableKind.audio ? PracticeSession.audio : PracticeSession.episode, 0,
+            completed: true)) {
+      _offered = true;
+      final secs = (d ?? s.position).inSeconds;
+      ref.read(reflectionOfferProvider.notifier).offer(FinishedSession(
+            sessionId: id,
+            label: '${track.title} · ${Format.duration(secs)}',
+            title: 'You listened to ${track.title}',
+          ));
+    }
   }
 
   Future<void> _saveNow() async {

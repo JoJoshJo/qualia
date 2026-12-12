@@ -23,14 +23,22 @@ class PracticeSession {
         date: DateTime.parse(j['date']! as String),
       );
 
-  /// [breathing], [sound] or [audio].
+  /// [breathing], [sound], [audio] (Stan's audio) or [episode] (a podcast
+  /// episode played to 90%; listening, not practice).
   final String type;
 
   static const breathing = 'breathing';
   static const sound = 'sound';
   static const audio = 'audio';
+  static const episode = 'episode';
 
-  /// Pattern id ("box"), sound id ("rain") or audio post id.
+  /// Breathing, sounds and Stan's audio count as practice; episodes don't.
+  bool get isPractice => type != episode;
+
+  /// Stable id for linking a journal entry to this session.
+  String get id => '$type:$pattern:${date.microsecondsSinceEpoch}';
+
+  /// Pattern id ("box"), sound id ("rain"), audio post id or episode id.
   final String pattern;
   final int seconds;
   final DateTime date;

@@ -12,6 +12,8 @@ import '../../auth/data/session.dart';
 import '../../book_club/state/club_local.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_mode_controller.dart';
+import '../../journal/state/journal_controller.dart';
+import 'profile_stats_card.dart';
 import 'pull_cord/pull_cord.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -86,6 +88,21 @@ class ProfileScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: AppText.body(size: 14, color: context.colors.textSecondary),
               ),
+              const SizedBox(height: 22),
+              const ProfileStatsCard(),
+              const SizedBox(height: 12),
+              _Row(
+                icon: Icons.edit_note_rounded,
+                label: 'Journal',
+                detail: 'Private',
+                onTap: () => context.push(Routes.journal),
+              ),
+              const SizedBox(height: 12),
+              _Row(
+                icon: Icons.insights_rounded,
+                label: 'Progress',
+                onTap: () => context.push(Routes.progress),
+              ),
               const SizedBox(height: 28),
               Text('Interests', style: AppText.sub(context)),
               const SizedBox(height: 10),
@@ -147,6 +164,12 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              _Row(
+                icon: Icons.delete_sweep_outlined,
+                label: 'Delete all my journal entries',
+                onTap: () => confirmDeleteJournal(context, ref),
+              ),
               const SizedBox(height: 28),
               Text('Account', style: AppText.sub(context)),
               const SizedBox(height: 10),
@@ -196,5 +219,60 @@ class ProfileScreen extends ConsumerWidget {
         const Positioned.fill(child: PullCordLayer()),
       ],
     );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.icon, required this.label, required this.onTap, this.detail});
+
+  final IconData icon;
+  final String label;
+  final String? detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GlassCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        onTap: onTap,
+        child: Row(
+          children: [
+            Icon(icon, color: context.colors.accent),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label, style: AppText.body(weight: FontWeight.w500))),
+            if (detail != null) Text(detail!, style: AppText.sub(context)),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded, color: context.colors.textSecondary),
+          ],
+        ),
+      );
+}
+
+/// Settings → "Delete all my journal entries". Asks twice.
+Future<void> confirmDeleteJournal(BuildContext context, WidgetRef ref) async {
+  final count = ref.read(journalProvider).length;
+  if (count == 0) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your journal is already empty.')));
+    return;
+  }
+  Future<bool> ask(String title, String body, String action) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(d, true), child: Text(action)),
+          ],
+        ),
+      ) ??
+      false;
+  final entries = count == 1 ? '1 entry' : '$count entries';
+  if (!await ask('Delete all journal entries?', 'This deletes $entries from this phone.', 'Continue')) return;
+  if (!context.mounted) return;
+  if (!await ask('Are you sure?', 'They can\'t be recovered.', 'Delete all')) return;
+  await ref.read(journalProvider.notifier).deleteAll();
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Journal entries deleted.')));
   }
 }

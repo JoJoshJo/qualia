@@ -217,10 +217,10 @@ class _PullCordLayerState extends ConsumerState<PullCordLayer> with TickerProvid
             ),
           ),
         ),
-        // First visit only.
+        // First visit only. Beside the bulb, clear of the stats card.
         Positioned(
-          top: 250,
-          right: 16,
+          top: 192,
+          right: 52,
           child: IgnorePointer(
             child: AnimatedOpacity(
               opacity: _hintVisible ? 0.55 : 0,

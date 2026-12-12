@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/format.dart';
 import '../../breathing/data/practice_log.dart';
+import '../../journal/state/reflection_offer.dart';
 import '../../meditate/data/meditate_catalog.dart';
 import '../audio/audio_backend.dart';
 import 'sleep_timer_controller.dart' show clockProvider;
@@ -45,6 +47,16 @@ class MixerController extends Notifier<MixerState> {
   /// stops (for plan progress).
   final _since = <String, DateTime>{};
 
+  /// The mix as a whole: when it started playing, and what was in it.
+  /// When it stops after 5 minutes or more, a reflection is offered.
+  DateTime? _spanStart;
+  String _spanTitle = '';
+  String? _spanSessionId;
+
+  /// Set while a breathing session plays sound under itself: that's part
+  /// of the breathing session, so no sound finish sheet.
+  bool guided = false;
+
   @override
   set state(MixerState value) {
     super.state = value;
@@ -57,21 +69,42 @@ class MixerController extends Notifier<MixerState> {
     for (final id in [..._since.keys]) {
       if (on.contains(id)) continue;
       final played = now.difference(_since.remove(id)!);
-      ref.read(practiceLogProvider).add(PracticeSession(
-            type: PracticeSession.sound,
-            pattern: id,
-            seconds: (played.inMilliseconds / 1000).round(),
-            date: now,
-          ));
+      final session = PracticeSession(
+        type: PracticeSession.sound,
+        pattern: id,
+        seconds: (played.inMilliseconds / 1000).round(),
+        date: now,
+      );
+      _spanSessionId ??= session.id;
+      ref.read(practiceLogProvider).add(session);
     }
     for (final id in on) {
       _since.putIfAbsent(id, () => now);
+    }
+    if (on.isNotEmpty) {
+      _spanStart ??= now;
+      _spanTitle = s.title;
+    } else if (_spanStart != null) {
+      final seconds = now.difference(_spanStart!).inSeconds;
+      final id = _spanSessionId;
+      if (!guided && id != null && ReflectionRules.offers(PracticeSession.sound, seconds)) {
+        final m = (seconds / 60).round();
+        ref.read(reflectionOfferProvider.notifier).offer(FinishedSession(
+              sessionId: id,
+              label: '$_spanTitle · ${Format.duration(seconds)}',
+              title: '$m minutes of $_spanTitle',
+            ));
+      }
+      _spanStart = null;
+      _spanSessionId = null;
     }
   }
 
   @override
   MixerState build() {
     _since.clear();
+    _spanStart = null;
+    _spanSessionId = null;
     final backend = ref.watch(audioBackendProvider);
     final subs = [
       // The lock screen / headphones can pause and resume the mix.

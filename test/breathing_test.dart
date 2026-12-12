@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qualia/features/journal/state/journal_controller.dart';
 import 'package:qualia/core/router/app_router.dart';
 import 'package:qualia/features/breathing/data/breathing_pattern.dart';
 import 'package:qualia/features/breathing/data/breathing_session.dart';
@@ -263,6 +264,27 @@ void main() {
       // The background rain is saved as listening time too (plan progress).
       expect(all.where((s) => s.type == 'sound').single.pattern, 'rain');
       expect(saved.single.seconds, 60);
+
+      // Offered, never forced: write a reflection linked to this session.
+      await t.tap(find.text('Write a reflection'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('What did you notice?'), findsOneWidget);
+      expect(find.text('After Calm · 1 min'), findsOneWidget);
+      await t.enterText(find.byKey(const ValueKey('journal-text')), 'Calmer');
+      await t.pump(const Duration(seconds: 1));
+      final c = ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
+      expect(c.read(journalProvider).single.sessionId, saved.single.id);
+    });
+
+    testWidgets('too short to save: no reflection offered', (t) async {
+      await startSession(t, minutes: 3);
+      await advance(t, secs(3 + 20));
+      await t.tap(find.byTooltip('End session'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('20 seconds of Calm'), findsOneWidget);
+      expect(find.text('Write a reflection'), findsNothing);
     });
 
     testWidgets('pause and resume keep the place in the breath', (t) async {
@@ -290,6 +312,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.text('40 seconds of Calm'), findsOneWidget);
+      expect(find.text('Write a reflection'), findsOneWidget);
       final breathing = PracticeLog(await SharedPreferences.getInstance()).all().where((s) => s.type == 'breathing');
       expect(breathing.single.seconds, 40);
     });

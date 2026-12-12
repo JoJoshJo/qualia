@@ -20,6 +20,9 @@ import '../../../core/widgets/qualia_background.dart';
 import '../../player/audio/audio_backend.dart';
 import '../../player/state/mixer_controller.dart';
 import '../../player/state/sleep_timer_controller.dart';
+import '../../../core/format.dart';
+import '../../journal/state/reflection_offer.dart';
+import '../../journal/ui/reflection.dart';
 import '../data/breathing_session.dart';
 import '../data/breathing_timeline.dart';
 import '../data/practice_log.dart';
@@ -73,7 +76,12 @@ class _BreathingSessionPageState extends ConsumerState<BreathingSessionPage>
     _ticker.dispose();
     _keepScreenOn(false);
     final mixer = _mixer;
-    if (_startedSound) Future.microtask(mixer.pause);
+    if (_startedSound) {
+      Future.microtask(() async {
+        await mixer.pause();
+        mixer.guided = false;
+      });
+    }
     super.dispose();
   }
 
@@ -94,6 +102,7 @@ class _BreathingSessionPageState extends ConsumerState<BreathingSessionPage>
     final id = _setup.soundId;
     if (id == null || !mounted) return;
     _startedSound = true;
+    _mixer.guided = true;
     _mixer.solo(id);
   }
 
@@ -163,17 +172,35 @@ class _BreathingSessionPageState extends ConsumerState<BreathingSessionPage>
     _ticker.stop();
     final done = _session.elapsed(_now());
     _savedSeconds = done;
-    _log.add(PracticeSession(
-          type: 'breathing',
-          pattern: _setup.patternId,
-          seconds: done.inSeconds,
-          date: _now(),
-        ));
+    final session = PracticeSession(
+      type: PracticeSession.breathing,
+      pattern: _setup.patternId,
+      seconds: done.inSeconds,
+      date: _now(),
+    );
+    _log.add(session);
+    _finished = ReflectionRules.offers(session.type, session.seconds) ? session : null;
     if (_setup.haptics) HapticFeedback.mediumImpact();
     if (_setup.chime) _audio.chime();
     if (_startedSound) _mixer.pause();
     _keepScreenOn(false);
     _announce('Well done');
+  }
+
+  /// The finished session, when it's long enough to reflect on.
+  PracticeSession? _finished;
+
+  void _reflect() {
+    final s = _finished!;
+    openReflection(
+      context,
+      ref,
+      FinishedSession(
+        sessionId: s.id,
+        label: '${_setup.pattern.name} · ${Format.duration(s.seconds)}',
+        title: '',
+      ),
+    );
   }
 
   void _again() {
@@ -204,6 +231,7 @@ class _BreathingSessionPageState extends ConsumerState<BreathingSessionPage>
                     patternName: _setup.pattern.name,
                     onAgain: _again,
                     onDone: () => context.go(Routes.meditate),
+                    onReflect: _finished == null ? null : _reflect,
                   )
                 : _BreathingView(
                     key: const ValueKey('session'),
@@ -409,12 +437,16 @@ class _FinishView extends StatelessWidget {
     required this.patternName,
     required this.onAgain,
     required this.onDone,
+    this.onReflect,
   });
 
   final int seconds;
   final String patternName;
   final VoidCallback onAgain;
   final VoidCallback onDone;
+
+  /// "Write a reflection", offered (never forced) after a finished session.
+  final VoidCallback? onReflect;
 
   /// "3 minutes", "1 minute", "45 seconds".
   static String amount(int seconds) {
@@ -440,6 +472,14 @@ class _FinishView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppText.body(size: 15, color: context.colors.textSecondary),
           ),
+          if (onReflect != null) ...[
+            const SizedBox(height: 22),
+            OutlinedButton.icon(
+              onPressed: onReflect,
+              icon: const Icon(Icons.edit_note_rounded),
+              label: const Text('Write a reflection'),
+            ),
+          ],
           const Spacer(),
           GoldButton(label: 'Again', icon: Icons.replay_rounded, expand: true, onPressed: onAgain),
           const SizedBox(height: 10),

@@ -13,7 +13,7 @@ abstract final class PlanProgress {
   static const soundSlackSeconds = 5;
 
   static List<PracticeSession> _on(DateTime day, List<PracticeSession> log) =>
-      [for (final s in log) if (sameDay(s.date, day)) s];
+      [for (final s in log) if (s.isPractice && sameDay(s.date, day)) s];
 
   static bool isDone(PlanActivity a, DateTime day, List<PracticeSession> log) {
     final today = _on(day, log);

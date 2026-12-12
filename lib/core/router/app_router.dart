@@ -9,6 +9,9 @@ import '../../features/auth/ui/email_auth_screen.dart';
 import '../../features/auth/ui/welcome_screen.dart';
 import '../../features/book_club/data/book_club_models.dart';
 import '../../features/book_club/ui/blocked_users_page.dart';
+import '../../features/journal/ui/journal_entry_page.dart';
+import '../../features/journal/ui/journal_page.dart';
+import '../../features/progress/ui/progress_page.dart';
 import '../../features/book_club/ui/book_club_screen.dart';
 import '../../features/book_club/ui/recommend_page.dart';
 import '../../features/book_club/ui/thread_page.dart';
@@ -131,6 +134,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       _detail(Routes.planQuiz, (s) => PlanQuizPage(returnToPlan: s.extra == true)),
       _detail(Routes.recommend, (_) => const RecommendPage()),
       _detail(Routes.blockedUsers, (_) => const BlockedUsersPage()),
+      _detail(Routes.journal, (_) => const JournalPage()),
+      _detail(Routes.journalEntry, (s) => JournalEntryPage(
+            args: s.extra is JournalEntryArgs ? s.extra! as JournalEntryArgs : const JournalEntryArgs(),
+          )),
+      _detail(Routes.progress, (_) => const ProgressPage()),
       GoRoute(
         path: Routes.player,
         parentNavigatorKey: _rootKey,

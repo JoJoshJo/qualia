@@ -31,6 +31,9 @@ abstract final class Routes {
   static const planQuiz = '/plan-quiz';
   static const recommend = '/recommend';
   static const blockedUsers = '/blocked-users';
+  static const journal = '/journal';
+  static const journalEntry = '/journal-entry';
+  static const progress = '/progress';
   static const player = '/player';
 
   static const authRoutes = {welcome, signUp, logIn};
