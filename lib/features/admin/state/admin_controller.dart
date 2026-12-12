@@ -1,18 +1,16 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/storage/prefs.dart';
-import '../../../mock/mock_audio.dart';
-import '../../../mock/mock_book_club.dart';
 import '../../audio/data/audio_post.dart';
+import '../../audio/data/audio_repository.dart';
 import '../../auth/data/session.dart';
 import '../../book_club/data/book_club_models.dart';
 import '../../book_club/data/book_club_repository.dart';
+import '../../book_club/data/club_admin_repository.dart';
 import '../../book_club/data/club_rules.dart';
 import '../../book_club/state/club_local.dart';
 import '../../player/state/sleep_timer_controller.dart' show clockProvider;
 import '../data/admin_state.dart';
+import '../data/moderation_repository.dart';
 import '../data/roles.dart';
 
 /// The signed-in user's role (mock: on their profile).
@@ -23,45 +21,57 @@ final currentRoleProvider = Provider<UserRole>(
 /// Admin and moderation actions. Every action checks the caller's role
 /// here, not only in the UI: called directly by a member it throws
 /// [AdminDenied] and changes nothing. Each action is written to the
-/// moderation log.
-class AdminController extends Notifier<AdminState> {
-  /// Kept when someone signs out: it stands in for the server.
-  static const key = 'admin.server';
-
+/// moderation log. Data lives in the audio, book club admin and
+/// moderation repositories; each action writes through them and returns
+/// once the screens' providers have reloaded.
+class AdminController extends Notifier<void> {
   @override
-  AdminState build() {
-    final raw = ref.watch(sharedPreferencesProvider).getString(key);
-    if (raw == null) return AdminState(audio: [...mockAudioPosts]);
-    return AdminState.fromJson((jsonDecode(raw) as Map).cast<String, Object?>());
-  }
+  void build() {}
+
+  int _seq = 0;
 
   DateTime get _now => ref.read(clockProvider)();
   UserRole get _role => ref.read(currentRoleProvider);
   ClubMember get _me => ref.read(clubMeProvider);
+  AudioRepository get _audio => ref.read(audioRepositoryProvider);
+  ClubAdminRepository get _club => ref.read(clubAdminRepositoryProvider);
+  ModerationRepository get _mod => ref.read(moderationRepositoryProvider);
 
   void _need(UserRole role) {
     if (!_role.atLeast(role)) throw AdminDenied(role);
   }
 
-  Future<void> _set(AdminState s, {String? action, String? type, String? id, String note = ''}) async {
-    state = action == null
-        ? s
-        : s.copyWith(log: [
-            ModLogEntry(
-              actorId: _me.id,
-              actorName: _me.name,
-              action: action,
-              targetType: type!,
-              targetId: id!,
-              at: _now,
-              note: note,
-            ),
-            ...s.log,
-          ]);
-    await ref.read(sharedPreferencesProvider).setString(key, jsonEncode(state.toJson()));
+  /// Logs the action, then reloads what changed.
+  Future<void> _done(
+    String action,
+    String type,
+    String id, {
+    String note = '',
+    bool audio = false,
+    bool club = false,
+  }) async {
+    await _mod.log(
+      ModLogEntry(
+        actorId: _me.id,
+        actorName: _me.name,
+        action: action,
+        targetType: type,
+        targetId: id,
+        at: _now,
+        note: note,
+      ),
+    );
+    if (audio) ref.invalidate(audioRepositoryProvider);
+    if (club) ref.invalidate(clubAdminRepositoryProvider);
+    ref.invalidate(moderationRepositoryProvider);
+    await Future.wait([
+      ref.read(moderationProvider.future),
+      if (audio) ref.read(audioLibraryProvider.future),
+      if (club) ref.read(clubAdminProvider.future),
+    ]);
   }
 
-  String _id(String prefix) => '$prefix-${_now.microsecondsSinceEpoch}-${state.log.length}';
+  String _id(String prefix) => '$prefix-${_now.microsecondsSinceEpoch}-${_seq++}';
 
   // ── Audio (admins) ───────────────────────────────────────────────────
 
@@ -71,7 +81,7 @@ class AdminController extends Notifier<AdminState> {
     _need(UserRole.admin);
     if (post.title.trim().isEmpty) throw ArgumentError('Add a title.');
     if (post.audioAsset.isEmpty || post.durationSec <= 0) throw ArgumentError('Pick an audio file.');
-    final old = state.audio.where((a) => a.id == post.id).firstOrNull;
+    final old = await _audio.getPost(post.id);
     final goingLive = publish && (old == null || old.isDraft);
     final saved = post.copyWith(
       title: post.title.trim(),
@@ -79,12 +89,13 @@ class AdminController extends Notifier<AdminState> {
       isDraft: !publish,
       publishedAt: goingLive || !publish ? _now : old?.publishedAt,
     );
-    await _set(
-      state.copyWith(audio: [for (final a in state.audio) if (a.id != post.id) a, saved]),
-      action: publish ? (goingLive ? 'publish audio' : 'edit audio') : 'save audio draft',
-      type: 'audio',
-      id: saved.id,
+    await _audio.save(saved);
+    await _done(
+      publish ? (goingLive ? 'publish audio' : 'edit audio') : 'save audio draft',
+      'audio',
+      saved.id,
       note: saved.title,
+      audio: true,
     );
     return saved;
   }
@@ -93,22 +104,16 @@ class AdminController extends Notifier<AdminState> {
 
   Future<void> unpublishAudio(String id) async {
     _need(UserRole.admin);
-    await _set(
-      state.copyWith(audio: [for (final a in state.audio) a.id == id ? a.copyWith(isDraft: true) : a]),
-      action: 'unpublish audio',
-      type: 'audio',
-      id: id,
-    );
+    final post = await _audio.getPost(id);
+    if (post == null) return;
+    await _audio.save(post.copyWith(isDraft: true));
+    await _done('unpublish audio', 'audio', id, audio: true);
   }
 
   Future<void> deleteAudio(String id) async {
     _need(UserRole.admin);
-    await _set(
-      state.copyWith(audio: [for (final a in state.audio) if (a.id != id) a]),
-      action: 'delete audio',
-      type: 'audio',
-      id: id,
-    );
+    await _audio.delete(id);
+    await _done('delete audio', 'audio', id, audio: true);
   }
 
   // ── Threads (admins) ─────────────────────────────────────────────────
@@ -124,29 +129,29 @@ class AdminController extends Notifier<AdminState> {
       createdAt: _now,
       isPinned: pinned,
     );
-    await _set(state.copyWith(threads: [...state.threads, t]),
-        action: 'create thread', type: 'thread', id: t.id, note: t.title);
+    await _club.addThreads([t]);
+    await _done('create thread', 'thread', t.id, note: t.title, club: true);
     return t;
   }
 
   Future<void> setPinned(String threadId, bool pinned) async {
     _need(UserRole.admin);
-    await _set(state.copyWith(pinned: {...state.pinned, threadId: pinned}),
-        action: pinned ? 'pin thread' : 'unpin thread', type: 'thread', id: threadId);
+    await _club.setPinned(threadId, pinned);
+    await _done(pinned ? 'pin thread' : 'unpin thread', 'thread', threadId, club: true);
   }
 
   Future<void> setLocked(String threadId, bool locked) async {
     _need(UserRole.admin);
-    await _set(state.copyWith(locked: {...state.locked, threadId: locked}),
-        action: locked ? 'lock thread' : 'unlock thread', type: 'thread', id: threadId);
+    await _club.setLocked(threadId, locked);
+    await _done(locked ? 'lock thread' : 'unlock thread', 'thread', threadId, club: true);
   }
 
   /// Open discussion can't be deleted.
   Future<void> deleteThread(String threadId) async {
     _need(UserRole.admin);
     if (threadId == 't-open') throw ArgumentError('Open discussion stays.');
-    await _set(state.copyWith(deletedThreads: {...state.deletedThreads, threadId}),
-        action: 'delete thread', type: 'thread', id: threadId);
+    await _club.deleteThread(threadId);
+    await _done('delete thread', 'thread', threadId, club: true);
   }
 
   // ── This month's book (admins) ───────────────────────────────────────
@@ -175,8 +180,9 @@ class AdminController extends Notifier<AdminState> {
             bookId: book.id,
           ),
     ];
-    await _set(state.copyWith(month: month, threads: [...state.threads, ...created]),
-        action: 'set book', type: 'book', id: book.id, note: '${book.title} · ${weeks.length} weeks');
+    await _club.setMonth(month);
+    if (created.isNotEmpty) await _club.addThreads(created);
+    await _done('set book', 'book', book.id, note: '${book.title} · ${weeks.length} weeks', club: true);
   }
 
   // ── Votes (admins) ───────────────────────────────────────────────────
@@ -193,17 +199,19 @@ class AdminController extends Notifier<AdminState> {
       votes: {for (final b in books) b.id: 0},
       closesAt: closesAt,
     );
-    final recs = {...state.recStatus};
-    for (final b in books) {
-      if (b.id.startsWith('rec:')) recs[b.id.substring(4)] = RecStatus.shortlisted;
-    }
-    await _set(state.copyWith(poll: poll, pollSet: true, recStatus: recs),
-        action: 'open vote', type: 'poll', id: poll.id, note: books.map((b) => b.title).join(', '));
+    await _club.setPoll(poll);
+    await _club.setRecStatus({
+      for (final b in books)
+        if (b.id.startsWith('rec:')) b.id.substring(4): RecStatus.shortlisted,
+    });
+    await _done('open vote', 'poll', poll.id, note: books.map((b) => b.title).join(', '), club: true);
     return poll;
   }
 
-  Future<BookPoll?> _currentPoll() async =>
-      state.pollSet ? state.poll : await ref.read(bookClubRepositoryProvider).getActivePoll();
+  Future<BookPoll?> _currentPoll() async {
+    final club = await _club.get();
+    return club.pollSet ? club.poll : await ref.read(bookClubRepositoryProvider).getActivePoll();
+  }
 
   /// Closes the vote now.
   Future<void> closeVote() async {
@@ -211,7 +219,8 @@ class AdminController extends Notifier<AdminState> {
     final poll = await _currentPoll();
     if (poll == null || !ClubRules.isOpen(poll, _now)) throw StateError('No open vote.');
     final closed = poll.closedAt(_now);
-    await _set(state.copyWith(poll: closed, pollSet: true), action: 'close vote', type: 'poll', id: poll.id);
+    await _club.setPoll(closed);
+    await _done('close vote', 'poll', poll.id, club: true);
   }
 
   /// After the vote closes: the winner becomes next month's book.
@@ -221,10 +230,9 @@ class AdminController extends Notifier<AdminState> {
     if (poll == null) throw StateError('No vote.');
     if (ClubRules.isOpen(poll, _now)) throw StateError('Close the vote first.');
     final winner = ClubRules.winner(poll, ref.read(clubLocalProvider).votes[poll.id]);
-    final recs = {...state.recStatus};
-    if (winner.id.startsWith('rec:')) recs[winner.id.substring(4)] = RecStatus.used;
-    await _set(state.copyWith(nextBook: winner, recStatus: recs),
-        action: 'pick winner', type: 'book', id: winner.id, note: winner.title);
+    await _club.setNextBook(winner);
+    if (winner.id.startsWith('rec:')) await _club.setRecStatus({winner.id.substring(4): RecStatus.used});
+    await _done('pick winner', 'book', winner.id, note: winner.title, club: true);
     return winner;
   }
 
@@ -232,8 +240,8 @@ class AdminController extends Notifier<AdminState> {
 
   Future<void> setRecStatus(String recId, RecStatus status) async {
     _need(UserRole.admin);
-    await _set(state.copyWith(recStatus: {...state.recStatus, recId: status}),
-        action: 'mark ${status.label.toLowerCase()}', type: 'recommendation', id: recId);
+    await _club.setRecStatus({recId: status});
+    await _done('mark ${status.label.toLowerCase()}', 'recommendation', recId, club: true);
   }
 
   // ── Moderation (moderators and admins) ───────────────────────────────
@@ -241,29 +249,22 @@ class AdminController extends Notifier<AdminState> {
   /// Removes a post for everyone. With [reportId], the report is closed.
   Future<void> removePost(String postId, {String? reportId}) async {
     _need(UserRole.moderator);
-    await _set(
-      state.copyWith(
-        removedPosts: {...state.removedPosts, postId},
-        reportStatus: reportId == null ? null : {...state.reportStatus, reportId: ReportStatus.actioned},
-      ),
-      action: 'remove post',
-      type: 'post',
-      id: postId,
-      note: reportId == null ? '' : 'report $reportId',
-    );
+    await _mod.removePost(postId);
+    if (reportId != null) await _mod.setReportStatus(reportId, ReportStatus.actioned);
+    await _done('remove post', 'post', postId, note: reportId == null ? '' : 'report $reportId');
   }
 
   Future<void> dismissReport(String reportId) async {
     _need(UserRole.moderator);
-    await _set(state.copyWith(reportStatus: {...state.reportStatus, reportId: ReportStatus.dismissed}),
-        action: 'dismiss report', type: 'report', id: reportId);
+    await _mod.setReportStatus(reportId, ReportStatus.dismissed);
+    await _done('dismiss report', 'report', reportId);
   }
 
   /// The role a member has (the signed-in user's is on their profile).
-  UserRole roleOf(String memberId) {
+  Future<UserRole> roleOf(String memberId) async {
     if (memberId == _me.id) return _role;
-    return state.roles[memberId] ??
-        (mockMembers.where((m) => m.id == memberId).firstOrNull?.isAdmin == true ? UserRole.admin : UserRole.user);
+    final member = (await _mod.getMembers()).where((m) => m.id == memberId).firstOrNull;
+    return (await _mod.get()).roleOf(member ?? ClubMember(id: memberId, name: 'Member'));
   }
 
   /// Suspends [memberId] for [days], or permanently when null. They can
@@ -272,33 +273,26 @@ class AdminController extends Notifier<AdminState> {
   Future<void> suspend(String memberId, {int? days, String? reportId}) async {
     _need(UserRole.moderator);
     if (memberId == _me.id) throw ArgumentError('You can\'t suspend yourself.');
-    if (roleOf(memberId) == UserRole.admin && _role != UserRole.admin) throw const AdminDenied(UserRole.admin);
+    if (await roleOf(memberId) == UserRole.admin && _role != UserRole.admin) throw const AdminDenied(UserRole.admin);
     final until = days == null ? null : _now.add(Duration(days: days));
-    await _set(
-      state.copyWith(
-        suspended: {...state.suspended, memberId: until},
-        reportStatus: reportId == null ? null : {...state.reportStatus, reportId: ReportStatus.actioned},
-      ),
-      action: 'suspend member',
-      type: 'profile',
-      id: memberId,
-      note: days == null ? 'permanent' : '$days days',
-    );
+    await _mod.suspend(memberId, until);
+    if (reportId != null) await _mod.setReportStatus(reportId, ReportStatus.actioned);
+    await _done('suspend member', 'profile', memberId, note: days == null ? 'permanent' : '$days days');
   }
 
   Future<void> unsuspend(String memberId) async {
     _need(UserRole.moderator);
-    await _set(state.copyWith(suspended: {...state.suspended}..remove(memberId)),
-        action: 'unsuspend member', type: 'profile', id: memberId);
+    await _mod.unsuspend(memberId);
+    await _done('unsuspend member', 'profile', memberId);
   }
 
   /// Admins only; not your own role (that's set on your profile).
   Future<void> setRole(String memberId, UserRole role) async {
     _need(UserRole.admin);
     if (memberId == _me.id) throw ArgumentError('You can\'t change your own role.');
-    await _set(state.copyWith(roles: {...state.roles, memberId: role}),
-        action: 'set role', type: 'profile', id: memberId, note: role.name);
+    await _mod.setRole(memberId, role);
+    await _done('set role', 'profile', memberId, note: role.name);
   }
 }
 
-final adminProvider = NotifierProvider<AdminController, AdminState>(AdminController.new);
+final adminProvider = NotifierProvider<AdminController, void>(AdminController.new);

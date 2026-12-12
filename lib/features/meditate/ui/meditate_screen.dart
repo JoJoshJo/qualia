@@ -1,13 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/motion/hero_cover.dart';
-import '../../../core/motion/motion.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/drift_carousel.dart';
 import '../../../core/widgets/gold_blob.dart';
 import '../../../core/widgets/layout.dart';
 import '../../audio/data/audio_repository.dart';
@@ -24,6 +22,7 @@ class MeditateScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final posts = ref.watch(audioPostsProvider);
     return TabScrollView(
+      title: 'Meditate',
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,126 +95,62 @@ class _SeeAll extends StatelessWidget {
       );
 }
 
-/// Four floating bubbles: Breathe (gold), Sounds, Stan's meditations, My plan.
-class _BubbleMenu extends StatefulWidget {
+/// Four bubbles drifting slowly sideways: Breathe (gold), Sounds, Stan's
+/// meditations, My plan. Different sizes and heights keep it organic.
+class _BubbleMenu extends StatelessWidget {
   const _BubbleMenu();
 
-  @override
-  State<_BubbleMenu> createState() => _BubbleMenuState();
-}
+  static const _height = 176.0;
 
-class _BubbleMenuState extends State<_BubbleMenu> with SingleTickerProviderStateMixin {
-  // 210 s = a whole number of every bubble's 5, 6 and 7 s loops, so the
-  // drift never jumps when the controller wraps.
-  static const _loop = 210.0;
-  late final AnimationController _float = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 210),
-  );
-
-  // Each bubble's own drift loop (s), per DESIGN: ±8 px over 5–7 s.
-  static const _periods = [(6.0, 7.0), (5.0, 7.0), (7.0, 6.0), (6.0, 5.0)];
-  static const _amplitude = 8.0;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (Motion.reduced(context)) {
-      _float
-        ..stop()
-        ..value = 0;
-    } else if (!_float.isAnimating) {
-      _float.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _float.dispose();
-    super.dispose();
-  }
-
-  // Laid out on a 350-wide design grid: (left, top, diameter).
-  static const _slots = [
-    (18.0, 16.0, 140.0), // Breathe
-    (214.0, 4.0, 106.0), // Sounds
-    (192.0, 132.0, 122.0), // Stan's meditations
-    (52.0, 188.0, 94.0), // My plan
-  ];
+  // (diameter, vertical alignment) per bubble.
+  static const _slots = [(136.0, -0.5), (100.0, 0.7), (118.0, -0.15), (92.0, 0.8)];
 
   @override
   Widget build(BuildContext context) {
-    final reduced = Motion.reduced(context);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final k = c.maxWidth / 350;
-        Offset drift(int i) {
-          if (reduced) return Offset.zero;
-          final s = _float.value * _loop;
-          final (px, py) = _periods[i];
-          return Offset(
-                math.sin(2 * math.pi * s / px + i),
-                math.cos(2 * math.pi * s / py + i * 1.7),
-              ) *
-              _amplitude;
-        }
-
-        final items = <Widget>[
-          _Bubble(
-            label: 'Breathe',
-            onTap: () => context.push(Routes.breathe),
-            labelOnGold: true,
-            child: HeroCover(
-              tag: HeroTags.breathe,
-              clip: false,
-              child: GoldBlob(size: _slots[0].$3 * k),
-            ),
-          ),
-          _Bubble(
-            label: 'Sounds',
-            onTap: () => context.push(Routes.sounds),
-            child: const MenuBubble(
-              icon: Icons.graphic_eq_rounded,
-              heroTag: HeroTags.menuSounds,
-              label: 'Sounds',
-            ),
-          ),
-          _Bubble(
-            label: 'Stan\'s\nmeditations',
-            onTap: () => context.push(Routes.stanAudio),
-            child: const MenuBubble(
+    final items = <(String, String, Widget Function(bool hero, double size))>[
+      (
+        'Breathe',
+        Routes.breathe,
+        (h, d) => h
+            ? HeroCover(tag: HeroTags.breathe, clip: false, child: GoldBlob(size: d))
+            : GoldBlob(size: d),
+      ),
+      (
+        'Sounds',
+        Routes.sounds,
+        (h, _) => MenuBubble(icon: Icons.graphic_eq_rounded, heroTag: h ? HeroTags.menuSounds : null, label: 'Sounds'),
+      ),
+      (
+        'Stan\'s\nmeditations',
+        Routes.stanAudio,
+        (h, _) => MenuBubble(
               icon: Icons.headphones_rounded,
-              heroTag: HeroTags.menuStan,
+              heroTag: h ? HeroTags.menuStan : null,
               label: 'Stan\'s\nmeditations',
             ),
-          ),
-          _Bubble(
-            label: 'My plan',
-            onTap: () => context.push(Routes.plan),
-            child: const MenuBubble(
-              icon: Icons.event_note_rounded,
-              heroTag: HeroTags.menuPlan,
-              label: 'My plan',
-            ),
-          ),
-        ];
-
-        return SizedBox(
-          height: 300 * k,
-          child: AnimatedBuilder(
-            animation: _float,
-            builder: (context, _) => Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Positioned(
-                    left: _slots[i].$1 * k,
-                    top: _slots[i].$2 * k,
-                    width: _slots[i].$3 * k,
-                    height: _slots[i].$3 * k,
-                    child: Transform.translate(offset: drift(i), child: items[i]),
-                  ),
-              ],
+      ),
+      (
+        'My plan',
+        Routes.plan,
+        (h, _) => MenuBubble(icon: Icons.event_note_rounded, heroTag: h ? HeroTags.menuPlan : null, label: 'My plan'),
+      ),
+    ];
+    return DriftCarousel(
+      itemCount: items.length,
+      itemExtent: 148,
+      height: _height,
+      itemBuilder: (context, i, hero) {
+        final (label, route, child) = items[i];
+        final (d, y) = _slots[i];
+        return Align(
+          alignment: Alignment(0, y),
+          child: SizedBox.square(
+            dimension: d,
+            child: _Bubble(
+              label: label,
+              onTap: () => context.push(route),
+              labelOnGold: i == 0,
+              child: child(hero, d),
             ),
           ),
         );

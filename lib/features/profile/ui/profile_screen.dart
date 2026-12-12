@@ -6,13 +6,14 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_controller.dart';
 import '../../../core/widgets/glass_bottom_nav.dart';
+import '../../../core/widgets/frost_header.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/qualia_avatar.dart';
 import '../../../core/widgets/qualia_pill.dart';
+import '../../admin/data/admin_providers.dart';
 import '../../admin/data/roles.dart';
 import '../../admin/state/admin_controller.dart';
 import '../../admin/ui/admin_hub_page.dart';
-import '../../admin/ui/moderation_pages.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/data/session.dart';
 import '../../book_club/state/club_local.dart';
@@ -54,12 +55,12 @@ class ProfileScreen extends ConsumerWidget {
 
     return Stack(
       children: [
-        SafeArea(
-          bottom: false,
+        FrostHeaderScope(
+          title: 'Profile',
           child: ListView(
             padding: EdgeInsets.fromLTRB(
               20,
-              24,
+              MediaQuery.paddingOf(context).top + 24,
               20,
               GlassBottomNav.barHeight + GlassBottomNav.margin * 2 + MediaQuery.paddingOf(context).bottom,
             ),

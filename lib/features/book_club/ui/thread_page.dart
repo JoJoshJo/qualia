@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../player/state/sleep_timer_controller.dart' show clockProvider;
+import '../../../core/widgets/frost.dart';
+
 import '../../../core/format.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
@@ -187,7 +190,7 @@ class _OriginalPost extends ConsumerWidget {
               const SizedBox(width: 6),
               const GoldChip('Host'),
               const Spacer(),
-              Text(Format.relative(thread.createdAt), style: AppText.sub(context)),
+              Text(Format.relative(thread.createdAt, now: ref.watch(clockProvider)()), style: AppText.sub(context)),
               IconButton(
                 tooltip: 'More',
                 visualDensity: VisualDensity.compact,
@@ -216,7 +219,7 @@ class _Empty extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(24),
-          child: AspectRatio(aspectRatio: 16 / 10, child: Image.asset(Photos.empty1, fit: BoxFit.cover)),
+          child: AspectRatio(aspectRatio: 16 / 10, child: Image.asset(Photos.empty1, fit: BoxFit.cover, excludeFromSemantics: true)),
         ),
         const SizedBox(height: 16),
         Text('Start the conversation', style: AppText.display(size: 22)),
@@ -287,7 +290,7 @@ class PostCard extends ConsumerWidget {
                 if (mine) ...[const SizedBox(width: 6), Text('· You', style: AppText.sub(context))],
                 const Spacer(),
                 Text(
-                  [Format.relative(post.postedAt), if (post.edited) 'edited'].join(' · '),
+                  [Format.relative(post.postedAt, now: ref.watch(clockProvider)()), if (post.edited) 'edited'].join(' · '),
                   style: AppText.sub(context),
                 ),
                 IconButton(
@@ -471,22 +474,7 @@ class _Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: c.glass,
-            color: c.glassFill,
-            border: Border.all(color: c.glassBorder),
-          ),
-          child: child,
-        ),
-      ),
-    );
+    return Frost(borderRadius: BorderRadius.circular(24), child: child);
   }
 }
 
@@ -618,7 +606,9 @@ class _ComposerState extends ConsumerState<Composer> {
             ),
             Row(
               children: [
-                GestureDetector(
+                Semantics(
+                  button: true,
+                  child: GestureDetector(
                   onTap: () => showCommunityRules(context),
                   child: Text.rich(
                     TextSpan(children: [
@@ -628,7 +618,9 @@ class _ComposerState extends ConsumerState<Composer> {
                         style: AppText.body(size: 12, weight: FontWeight.w500, color: c.accent)
                             .copyWith(decoration: TextDecoration.underline, decorationColor: c.accent),
                       ),
-                    ]),
+                    ],
+                      ),
+                    ),
                   ),
                 ),
                 const Spacer(),

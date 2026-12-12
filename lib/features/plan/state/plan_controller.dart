@@ -4,34 +4,38 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/prefs.dart';
-import '../../../mock/mock_audio.dart';
-import '../../audio/data/audio_post.dart';
+import '../../../core/storage/safe_json.dart';
+import '../../audio/data/audio_repository.dart';
 import '../data/plan_generator.dart';
 import '../data/plan_models.dart';
 import '../data/plan_reminders.dart';
 
-/// Audio the plan can use (Stan's posts; from the repository later).
-final planAudioProvider = Provider<List<AudioPost>>((ref) => mockAudioPosts);
-
 /// The user's plan, saved on the phone. Null until the quiz is done.
-/// Every change is saved and the reminders rescheduled.
+/// Every change is saved and the reminders rescheduled. Guided audio comes
+/// from Stan's published posts: when one is unpublished or deleted, the
+/// plan swaps it for a sound and saves that.
 class PlanController extends Notifier<Plan?> {
   static const key = 'plan';
 
   @override
   Plan? build() {
-    final raw = ref.watch(sharedPreferencesProvider).getString(key);
-    if (raw == null) return null;
+    final j = SafeJson.map(SafeJson.string(ref.watch(sharedPreferencesProvider), key));
+    Plan? plan;
     try {
-      return Plan.fromJson((jsonDecode(raw) as Map).cast<String, Object?>());
+      plan = j == null ? null : Plan.fromJson(j);
     } catch (_) {
       return null;
     }
+    final published = ref.watch(audioPostsProvider).value;
+    if (plan == null || published == null) return plan;
+    final fixed = PlanGenerator.withoutMissingAudio(plan, published);
+    if (!identical(fixed, plan)) Future.microtask(() => _save(fixed));
+    return fixed;
   }
 
   /// Builds a plan from the quiz. Retaking keeps reminders on if they were.
   Future<void> create(PlanAnswers answers) async {
-    final plan = PlanGenerator.generate(answers, audio: ref.read(planAudioProvider));
+    final plan = PlanGenerator.generate(answers, audio: await ref.read(audioPostsProvider.future));
     await _save(plan.copyWith(remindersOn: state?.remindersOn ?? false));
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/frosted_sheet.dart';
 import '../../../core/format.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/qualia_pill.dart';
@@ -12,7 +13,7 @@ import '../state/sleep_timer_controller.dart';
 
 /// Pick a sleep timer. "End of track" only when a voice track is loaded.
 Future<void> showSleepTimerSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showFrostedSheet<void>(
     context: context,
     useRootNavigator: true,
     builder: (context) => const _SleepTimerSheet(),

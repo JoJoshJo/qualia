@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'theme/qualia_colors.dart';
 import 'widgets/gold_blob.dart';
 
 /// Bundled assets live under `assets/`; anything else is a file saved on
@@ -37,13 +38,7 @@ class _BlobCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF22344F), Color(0xFF121D2E)],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: QualiaColors.placeholderCover),
         child: LayoutBuilder(
           builder: (_, c) => Center(child: GoldBlob(size: c.biggest.shortestSide * 0.55, breathe: false)),
         ),

@@ -43,13 +43,13 @@ The Qualia Experience podcast cover (circle) for now. Needs a separate app-icon 
 ## Assets
 assets/images/photos (resized to 1600px tall, credits in assets/CREDITS.md):
 - login-bg.jpg: login background
-- journey-who-am-i / journey-finding-meaning / journey-returning-to-nature / journey-art-of-wonder
-- category-meditate / category-walks / category-soundscapes / category-groups
+- journey-finding-meaning (other journey photos were removed in v2; originals in design/photo-options)
+- category-meditate / category-walks
 - soundscape-rain / soundscape-ocean / soundscape-forest / soundscape-night
 - empty-1 / empty-2 / empty-3: empty-state backgrounds
 
 Full-size originals and spare options: design/photo-options (not in git).
-3D blobs: to make in Spline (gold #D9B26F on navy), export looping video + PNG → assets/images/blobs.
+3D blobs: to make in Spline (gold #D9B26F on navy), export looping video + PNG → assets/images/blobs (folder not created yet).
 
 ## Transitions (added 2026-12-08)
 Goal: the app feels smooth and continuous, like the Dribbble / Instagram references.

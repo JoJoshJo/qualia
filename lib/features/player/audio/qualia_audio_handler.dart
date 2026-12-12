@@ -26,7 +26,7 @@ class QualiaAudioHandler extends BaseAudioHandler with SeekHandler implements Au
     final handler = await AudioService.init(
       builder: QualiaAudioHandler._,
       config: const AudioServiceConfig(
-        androidNotificationChannelId: 'com.qualia.qualia.playback',
+        androidNotificationChannelId: 'com.qualiaexperience.app.playback',
         androidNotificationChannelName: 'Playback',
         androidNotificationIcon: 'mipmap/ic_launcher',
         androidNotificationOngoing: true,

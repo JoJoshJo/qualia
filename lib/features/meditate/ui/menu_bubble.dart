@@ -9,7 +9,8 @@ class MenuBubble extends StatelessWidget {
   const MenuBubble({super.key, required this.icon, required this.heroTag, this.label, this.size});
 
   final IconData icon;
-  final Object heroTag;
+  /// Null for a copy that shouldn't fly (the drifting menu shows repeats).
+  final Object? heroTag;
 
   /// Shown under the icon in the menu; omitted in section headers.
   final String? label;
@@ -48,7 +49,8 @@ class MenuBubble extends StatelessWidget {
         ),
       ),
     );
-    final hero = HeroCover(tag: heroTag, shape: BoxShape.circle, child: circle);
+    final tag = heroTag;
+    final hero = tag == null ? circle : HeroCover(tag: tag, shape: BoxShape.circle, child: circle);
     return size == null ? hero : SizedBox.square(dimension: size, child: hero);
   }
 }

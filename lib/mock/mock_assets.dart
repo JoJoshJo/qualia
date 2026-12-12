@@ -5,15 +5,10 @@ abstract final class Photos {
   static const loginBg = '$_dir/login-bg.jpg';
   static const logo = 'assets/images/logo/qualia-logo.png';
 
-  static const journeyWhoAmI = '$_dir/journey-who-am-i.jpg';
   static const journeyFindingMeaning = '$_dir/journey-finding-meaning.jpg';
-  static const journeyReturningToNature = '$_dir/journey-returning-to-nature.jpg';
-  static const journeyArtOfWonder = '$_dir/journey-art-of-wonder.jpg';
 
   static const categoryMeditate = '$_dir/category-meditate.jpg';
   static const categoryWalks = '$_dir/category-walks.jpg';
-  static const categorySoundscapes = '$_dir/category-soundscapes.jpg';
-  static const categoryGroups = '$_dir/category-groups.jpg';
 
   static const soundscapeRain = '$_dir/soundscape-rain.jpg';
   static const soundscapeOcean = '$_dir/soundscape-ocean.jpg';

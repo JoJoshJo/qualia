@@ -11,6 +11,7 @@ import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/layout.dart';
 import '../../../core/widgets/qualia_pill.dart';
 import '../../audio/data/audio_post.dart';
+import '../../audio/data/audio_repository.dart';
 import '../../player/data/playable.dart';
 import '../../player/state/player_controller.dart';
 import '../data/admin_media.dart';
@@ -24,7 +25,7 @@ class AdminAudioPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final posts = [...ref.watch(adminProvider.select((a) => a.audio))]
+    final posts = [...?ref.watch(audioLibraryProvider).value]
       ..sort((a, b) => a.isDraft != b.isDraft ? (a.isDraft ? -1 : 1) : b.publishedAt.compareTo(a.publishedAt));
     final ctrl = ref.read(adminProvider.notifier);
     return AdminGate(
@@ -85,18 +86,34 @@ class AdminAudioPage extends ConsumerWidget {
 
 /// New or edit: audio file (length read from it), title, description,
 /// category, optional cover, preview; save as draft or publish.
-class AdminAudioEditPage extends ConsumerStatefulWidget {
+class AdminAudioEditPage extends ConsumerWidget {
   const AdminAudioEditPage({super.key, this.id});
 
   final String? id;
 
   @override
-  ConsumerState<AdminAudioEditPage> createState() => _AdminAudioEditPageState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (id == null) return const _AudioEditForm(old: null);
+    // Waits for the post; keeps the form (and what's typed) on reloads.
+    return ref.watch(audioPostProvider(id!)).when(
+          data: (post) => _AudioEditForm(old: post),
+          error: (_, _) => const _AudioEditForm(old: null),
+          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator.adaptive())),
+        );
+  }
 }
 
-class _AdminAudioEditPageState extends ConsumerState<AdminAudioEditPage> {
-  late final AudioPost? _old =
-      widget.id == null ? null : ref.read(adminProvider).audio.where((a) => a.id == widget.id).firstOrNull;
+class _AudioEditForm extends ConsumerStatefulWidget {
+  const _AudioEditForm({required this.old});
+
+  final AudioPost? old;
+
+  @override
+  ConsumerState<_AudioEditForm> createState() => _AdminAudioEditPageState();
+}
+
+class _AdminAudioEditPageState extends ConsumerState<_AudioEditForm> {
+  late final AudioPost? _old = widget.old;
   late final String _id = _old?.id ?? ref.read(adminProvider.notifier).newAudioId();
   late final _title = TextEditingController(text: _old?.title ?? '');
   late final _description = TextEditingController(text: _old?.description ?? '');

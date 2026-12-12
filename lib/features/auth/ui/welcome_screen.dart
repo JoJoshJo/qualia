@@ -59,6 +59,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               Photos.loginBg,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.4), // "center 30%"
+              excludeFromSemantics: true,
             ),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -229,7 +230,7 @@ class _GlowingLogoState extends State<GlowingLogo> with SingleTickerProviderStat
           // The cover has wide black margins; zoom so the ring text fills the circle.
           child: Transform.scale(
             scale: 1.3,
-            child: Image.asset(Photos.logo, fit: BoxFit.cover),
+            child: Image.asset(Photos.logo, fit: BoxFit.cover, excludeFromSemantics: true),
           ),
         ),
       ),

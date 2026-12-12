@@ -1,8 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
 import '../theme/qualia_colors.dart';
+import 'frost.dart';
 
 class GlassNavItem {
   const GlassNavItem({required this.icon, required this.activeIcon, required this.label});
@@ -39,13 +39,13 @@ class GlassBottomNav extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: margin),
         child: ClipRRect(
           borderRadius: shape,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: BlurIf(
+            sigma: 18,
             child: Container(
               height: barHeight,
               decoration: BoxDecoration(
-                gradient: context.colors.glass,
-                color: context.colors.navTint,
+                gradient: Glass.blurs(context) ? context.colors.glass : null,
+                color: Glass.blurs(context) ? context.colors.navTint : context.colors.frostSolid,
                 borderRadius: shape,
                 border: Border.all(color: context.colors.glassBorder),
               ),
@@ -100,7 +100,7 @@ class _NavButton extends StatelessWidget {
             ),
             const SizedBox(height: 5),
             AnimatedScale(
-              duration: const Duration(milliseconds: 220),
+              duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 220),
               curve: Curves.easeOutBack,
               scale: active ? 1 : 0,
               child: Container(

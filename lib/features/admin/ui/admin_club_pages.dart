@@ -9,13 +9,14 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/layout.dart';
-import '../../../mock/mock_book_club.dart';
 import '../../book_club/data/book_club_models.dart';
 import '../../book_club/data/book_club_repository.dart';
+import '../../book_club/data/club_admin_repository.dart';
 import '../../book_club/data/club_rules.dart';
 import '../../book_club/state/club_local.dart';
 import '../../player/state/sleep_timer_controller.dart' show clockProvider;
 import '../data/admin_media.dart';
+import '../data/admin_providers.dart';
 import '../data/admin_state.dart';
 import '../data/roles.dart';
 import '../state/admin_controller.dart';
@@ -211,9 +212,10 @@ class _AdminBookPageState extends ConsumerState<AdminBookPage> {
 
   @override
   Widget build(BuildContext context) {
-    final next = ref.watch(adminProvider.select((a) => a.nextBook));
+    final club = ref.watch(clubAdminProvider).value;
+    final next = club?.nextBook;
     final month = ref.watch(clubMonthProvider).value;
-    if (!_filled && month != null) {
+    if (!_filled && month != null && club != null) {
       _filled = true;
       if (next != null) {
         _fill(next, const []);
@@ -364,10 +366,10 @@ class _AdminVotesPageState extends ConsumerState<AdminVotesPage> {
     final now = ref.watch(clockProvider)();
     final poll = ref.watch(activePollProvider).value;
     final myVote = poll == null ? null : ref.watch(clubLocalProvider.select((s) => s.votes[poll.id]));
-    final next = ref.watch(adminProvider.select((a) => a.nextBook));
+    final next = ref.watch(clubAdminProvider).value?.nextBook;
     final open = poll != null && ClubRules.isOpen(poll, now);
     final ctrl = ref.read(adminProvider.notifier);
-    final shortlisted = ref.watch(allRecommendationsProvider).where((r) => r.status == RecStatus.shortlisted);
+    final shortlisted = (ref.watch(allRecommendationsProvider).value ?? const []).where((r) => r.status == RecStatus.shortlisted);
     final closes = _closes ?? now.add(const Duration(days: 7));
     return AdminGate(
       min: UserRole.admin,
@@ -496,35 +498,12 @@ class _AdminVotesPageState extends ConsumerState<AdminVotesPage> {
 
 // ── Recommendations ────────────────────────────────────────────────────
 
-/// A recommendation from a member with its admin status.
-class AdminRec {
-  const AdminRec(this.id, this.from, this.rec, this.status);
-
-  final String id;
-  final ClubMember from;
-  final BookRecommendation rec;
-  final RecStatus status;
-}
-
-/// Members' recommendations (mock members + the user's own), newest first.
-final allRecommendationsProvider = Provider<List<AdminRec>>((ref) {
-  final status = ref.watch(adminProvider.select((a) => a.recStatus));
-  final me = ref.watch(clubMeProvider);
-  final mine = ref.watch(clubLocalProvider.select((s) => s.recommendations));
-  return [
-    for (final (id, from, rec) in mockRecommendations) AdminRec(id, from, rec, status[id] ?? RecStatus.fresh),
-    for (final r in mine)
-      AdminRec('mine-${r.createdAt.microsecondsSinceEpoch}', me, r,
-          status['mine-${r.createdAt.microsecondsSinceEpoch}'] ?? RecStatus.fresh),
-  ]..sort((a, b) => b.rec.createdAt.compareTo(a.rec.createdAt));
-});
-
 class AdminRecsPage extends ConsumerWidget {
   const AdminRecsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recs = ref.watch(allRecommendationsProvider);
+    final recs = ref.watch(allRecommendationsProvider).value ?? const <AdminRec>[];
     final ctrl = ref.read(adminProvider.notifier);
     return AdminGate(
       min: UserRole.admin,

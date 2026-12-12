@@ -33,7 +33,7 @@ class SavedPage extends ConsumerWidget {
         if (saved.isEmpty) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(24),
-            child: AspectRatio(aspectRatio: 4 / 3, child: Image.asset(Photos.empty3, fit: BoxFit.cover)),
+            child: AspectRatio(aspectRatio: 4 / 3, child: Image.asset(Photos.empty3, fit: BoxFit.cover, excludeFromSemantics: true)),
           ),
           Text(
             'Nothing saved yet. Tap Save on an episode or one of Stan\'s audios to keep it here.',

@@ -73,7 +73,7 @@ class MixTile extends ConsumerWidget {
                   right: 10,
                   top: 10,
                   child: AnimatedScale(
-                    duration: Motion.short,
+                    duration: Motion.reduced(context) ? Duration.zero : Motion.short,
                     curve: Curves.easeOutBack,
                     scale: on ? 1 : 0,
                     child: Container(

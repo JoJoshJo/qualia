@@ -15,6 +15,9 @@ class QualiaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Reduce motion (the phone's or Qualia's own): switch modes at once.
+    final reduce = ref.watch(motionSettingProvider) == MotionSetting.reduced ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     return MaterialApp.router(
       title: 'Qualia',
       debugShowCheckedModeBanner: false,
@@ -22,7 +25,7 @@ class QualiaApp extends ConsumerWidget {
       darkTheme: _dark,
       themeMode: ref.watch(themeModeProvider),
       // Colours lerp, so switching modes crossfades the whole app.
-      themeAnimationDuration: AppTheme.switchDuration,
+      themeAnimationDuration: reduce ? Duration.zero : AppTheme.switchDuration,
       themeAnimationCurve: Curves.easeInOut,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {
@@ -36,7 +39,8 @@ class QualiaApp extends ConsumerWidget {
             statusBarBrightness: dark ? Brightness.dark : Brightness.light,
             systemNavigationBarIconBrightness: icons,
           ),
-          child: MotionScope(child: child!),
+          // One shared backdrop for small grouped frosts (pills on photos).
+          child: BackdropGroup(child: MotionScope(child: child!)),
         );
       },
     );

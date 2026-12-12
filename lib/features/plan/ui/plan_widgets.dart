@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frost.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/router/routes.dart';
@@ -16,7 +17,7 @@ import '../../player/state/player_controller.dart';
 import '../../player/state/sleep_timer_controller.dart';
 import '../data/plan_models.dart';
 import '../data/plan_progress.dart';
-import '../state/plan_controller.dart';
+import '../../audio/data/audio_repository.dart';
 
 /// Gold circle with the plan icon; flies between the entry card and the quiz.
 class PlanBadge extends StatelessWidget {
@@ -73,8 +74,10 @@ class PlanChoice extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
             borderRadius: shape,
-            gradient: selected ? c.gold : c.glass,
-            color: selected ? null : c.glassFill,
+            // Frosted look over the quiz's blurred photo. The photo is
+            // already soft, so no backdrop blur is needed here.
+            gradient: selected ? c.gold : null,
+            color: selected ? null : (Glass.blurs(context) ? c.frost : c.frostSolid),
             border: Border.all(color: selected ? Colors.transparent : c.glassBorder),
             boxShadow: selected ? [BoxShadow(color: c.goldShadow, blurRadius: 18, offset: const Offset(0, 6))] : null,
           ),
@@ -165,8 +168,8 @@ Future<void> startActivity(BuildContext context, WidgetRef ref, PlanActivity a) 
       timer.set(SleepTimerChoice.minutes(a.minutes));
       await push;
     case ActivityType.audio:
-      final post = ref.read(planAudioProvider).where((p) => p.id == a.ref).firstOrNull;
-      if (post == null) return;
+      final post = (await ref.read(audioPostsProvider.future)).where((p) => p.id == a.ref).firstOrNull;
+      if (post == null || !context.mounted) return;
       final push = context.push(Routes.player);
       await ref.read(playerProvider.notifier).play(Playable.audio(post));
       await push;

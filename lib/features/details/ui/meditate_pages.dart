@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/drift_carousel.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/layout.dart';
@@ -84,8 +85,10 @@ class SoundsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = (MediaQuery.sizeOf(context).width - 44 - 12) / 2;
+    // About two and a half tiles in view, so the row reads as moving.
+    final w = (MediaQuery.sizeOf(context).width - 44) / 2.4;
     return DetailScaffold(
+      title: 'Sounds',
       header: const MenuBubble(
         icon: Icons.graphic_eq_rounded,
         heroTag: HeroTags.menuSounds,
@@ -101,12 +104,15 @@ class SoundsPage extends StatelessWidget {
           ],
         ),
         const MixCard(),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final s in MeditateCatalog.sounds) MixTile(sound: s, width: w, height: w * 1.05),
-          ],
+        DriftCarousel(
+          itemCount: MeditateCatalog.sounds.length,
+          itemExtent: w + 12,
+          height: w * 1.05,
+          bleed: 22,
+          itemBuilder: (context, i, _) => Align(
+            alignment: Alignment.centerLeft,
+            child: MixTile(sound: MeditateCatalog.sounds[i], width: w, height: w * 1.05),
+          ),
         ),
       ],
     );
@@ -121,6 +127,7 @@ class StanAudioPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final posts = ref.watch(audioPostsProvider).value ?? const [];
     return DetailScaffold(
+      title: 'From Stan',
       header: const MenuBubble(
         icon: Icons.headphones_rounded,
         heroTag: HeroTags.menuStan,

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/drift_carousel.dart';
 import '../../../core/widgets/gold_blob.dart';
 import '../../../core/widgets/layout.dart';
 import '../../audio/data/audio_repository.dart';
@@ -38,6 +39,7 @@ class HomeScreen extends ConsumerWidget {
     final poll = ref.watch(activePollProvider).value;
 
     return TabScrollView(
+      title: 'Qualia',
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +97,8 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Breathe / Rain / Ocean / Sleep: circles that grow into their pages.
+/// Breathe / Rain / Ocean / Sleep: circles that grow into their pages,
+/// drifting slowly sideways.
 class _QuickBubbles extends StatelessWidget {
   const _QuickBubbles();
 
@@ -105,51 +108,44 @@ class _QuickBubbles extends StatelessWidget {
   Widget build(BuildContext context) {
     final rain = MeditateCatalog.sound('rain')!;
     final ocean = MeditateCatalog.sound('ocean')!;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _QuickBubble(
-          label: 'Breathe',
-          onTap: () => context.push(Routes.breathe),
-          child: const HeroCover(
-            tag: HeroTags.breathe,
-            clip: false,
-            child: GoldBlob(size: _size),
-          ),
-        ),
-        _QuickBubble(
-          label: rain.name,
-          onTap: () => context.push(Routes.sound(rain.id)),
-          child: _photoCircle(context, HeroTags.sound(rain.id), rain.imageAsset!),
-        ),
-        _QuickBubble(
-          label: ocean.name,
-          onTap: () => context.push(Routes.sound(ocean.id)),
-          child: _photoCircle(context, HeroTags.sound(ocean.id), ocean.imageAsset!),
-        ),
-        _QuickBubble(
-          label: 'Sleep',
-          onTap: () => context.push(Routes.sleep),
-          child: _photoCircle(context, HeroTags.sleep, MeditateCatalog.sound('night')!.imageAsset!),
-        ),
-      ],
+    final night = MeditateCatalog.sound('night')!;
+    Widget hero(bool on, Object tag, Widget child, {BoxShape shape = BoxShape.rectangle, bool clip = true}) =>
+        on ? HeroCover(tag: tag, shape: shape, clip: clip, child: child) : child;
+
+    final items = <(String, String, Widget Function(bool hero))>[
+      ('Breathe', Routes.breathe, (h) => hero(h, HeroTags.breathe, const GoldBlob(size: _size), clip: false)),
+      (rain.name, Routes.sound(rain.id), (h) => _photoCircle(context, h ? HeroTags.sound(rain.id) : null, rain.imageAsset!)),
+      (ocean.name, Routes.sound(ocean.id), (h) => _photoCircle(context, h ? HeroTags.sound(ocean.id) : null, ocean.imageAsset!)),
+      ('Sleep', Routes.sleep, (h) => _photoCircle(context, h ? HeroTags.sleep : null, night.imageAsset!)),
+    ];
+    return DriftCarousel(
+      itemCount: items.length,
+      itemExtent: 96,
+      height: _size + 30,
+      itemBuilder: (context, i, isHero) {
+        final (label, route, child) = items[i];
+        return Center(
+          child: _QuickBubble(label: label, onTap: () => context.push(route), child: child(isHero)),
+        );
+      },
     );
   }
 
-  static Widget _photoCircle(BuildContext context, Object tag, String asset) => DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: context.colors.glassBorder, width: 1.5),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(1.5),
-          child: HeroCover(
-            tag: tag,
-            shape: BoxShape.circle,
-            child: Image.asset(asset, fit: BoxFit.cover),
-          ),
-        ),
-      );
+  static Widget _photoCircle(BuildContext context, Object? tag, String asset) {
+    final image = Image.asset(asset, fit: BoxFit.cover, excludeFromSemantics: true);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: context.colors.glassBorder, width: 1.5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(1.5),
+        child: tag == null
+            ? ClipOval(child: image)
+            : HeroCover(tag: tag, shape: BoxShape.circle, child: image),
+      ),
+    );
+  }
 }
 
 class _QuickBubble extends StatelessWidget {

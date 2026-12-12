@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qualia/core/router/app_router.dart';
 import 'package:qualia/core/storage/prefs.dart';
+import 'package:qualia/features/admin/data/roles.dart';
+import 'package:qualia/features/admin/state/admin_controller.dart';
+import 'package:qualia/features/audio/data/audio_post.dart';
+import 'package:qualia/features/audio/data/audio_repository.dart';
 import 'package:qualia/features/breathing/data/practice_log.dart';
 import 'package:qualia/features/player/audio/audio_backend.dart';
 import 'package:qualia/features/player/data/playable.dart';
@@ -298,6 +302,45 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       prefs = await SharedPreferences.getInstance();
       reminders = FakeReminders();
+    });
+
+    test('new posts from Stan join the plan; deleted ones are swapped for a sound', () async {
+      final c = ProviderContainer(overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        planRemindersProvider.overrideWithValue(reminders),
+        currentRoleProvider.overrideWith((_) => UserRole.admin),
+      ]);
+      addTearDown(c.dispose);
+      // Keep the plan listened to, as the screens do.
+      c.listen(planProvider, (_, _) {});
+      final admin = c.read(adminProvider.notifier);
+
+      // A new short talk is offered by the plan straight away.
+      final fresh = AudioPost(
+        id: 'a-fresh',
+        title: 'Two minutes',
+        description: '',
+        category: AudioCategory.meditation,
+        coverAsset: null,
+        durationSec: 60,
+        publishedAt: DateTime(2026, 12, 1),
+        audioAsset: 'assets/audio/x.m4a',
+        isDraft: true,
+      );
+      await admin.saveAudio(fresh, publish: true);
+      await c.read(planProvider.notifier).create(answers(
+          goal: PlanGoal.reflection, experience: PlanExperience.newcomer, minutes: 5, helps: {PlanHelp.guided}));
+      List<PlanActivity> all() => [for (final d in c.read(planProvider)!.days) ...d.activities];
+      expect(all().where((x) => x.type == ActivityType.audio).map((x) => x.ref), contains('a-fresh'));
+
+      // Deleted: every day that had it gets a sound of the same length,
+      // and the fixed plan is saved.
+      await admin.deleteAudio('a-fresh');
+      await c.read(audioPostsProvider.future);
+      await Future<void>.delayed(Duration.zero);
+      expect(all().any((x) => x.ref == 'a-fresh'), isFalse);
+      expect(all().where((x) => x.type == ActivityType.sound), isNotEmpty);
+      expect(prefs.getString(PlanController.key), isNot(contains('a-fresh')));
     });
 
     test('swap, days on/off and reminder time persist', () async {

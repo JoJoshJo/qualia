@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frosted_sheet.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/gold_blob.dart';
@@ -31,10 +32,9 @@ class ReflectionListener extends ConsumerWidget {
     ref.listen(reflectionOfferProvider, (_, next) {
       if (next == null) return;
       ref.read(reflectionOfferProvider.notifier).clear();
-      showModalBottomSheet<void>(
+      showFrostedSheet<void>(
         context: context,
         useRootNavigator: true,
-        backgroundColor: context.colors.surface,
         builder: (sheet) => FinishSheet(
           session: next,
           onReflect: () {

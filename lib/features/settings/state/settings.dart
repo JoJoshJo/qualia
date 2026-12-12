@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/prefs.dart';
 import '../../../core/theme/theme_mode_controller.dart';
-import '../../admin/state/admin_controller.dart';
+import '../../admin/data/moderation_repository.dart';
+import '../../audio/data/audio_repository.dart';
+import '../../book_club/data/club_admin_repository.dart';
 import '../../profile/ui/pull_cord/pull_cord.dart';
 
 /// Reduce motion: follow the phone, or always on in Qualia.
@@ -41,10 +43,12 @@ class MotionScope extends ConsumerWidget {
 
 /// Phone settings kept when someone signs out or deletes their account:
 /// they belong to the device, not the person.
-/// The admin store stands in for the server, so it stays too.
+/// The mock repositories stand in for the server, so they stay too.
 const deviceKeys = {
   ThemeModeController.prefsKey,
   MotionSettingController.key,
   PullCordLayer.hintSeenKey,
-  AdminController.key,
+  MockAudioRepository.key,
+  MockClubAdminRepository.key,
+  MockModerationRepository.key,
 };

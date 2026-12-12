@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frost.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/glass_icon_button.dart';
 import '../../../core/widgets/qualia_background.dart';
 import '../state/player_controller.dart';
@@ -16,6 +16,9 @@ import 'waveform_scrubber.dart';
 /// Full player (design/mockups/qualia-screens.html → Player). Slides up from
 /// the mini player; drag down to close.
 class PlayerScreen extends ConsumerWidget {
+  /// How far the controls panel overlaps the cover.
+  static const _overlap = 44.0;
+
   const PlayerScreen({super.key, this.heroTag = HeroTags.player});
 
   /// The cover flies in from whatever opened the player.
@@ -53,7 +56,10 @@ class PlayerScreen extends ConsumerWidget {
             gradient: RadialGradient(
               center: const Alignment(0, -0.16),
               radius: 0.75,
-              colors: [c.accent.withValues(alpha: c.isDark ? 0.3 : 0.22), c.accent.withValues(alpha: 0)],
+              colors: [
+                c.accent.withValues(alpha: c.isDark ? 0.3 : 0.22),
+                c.accent.withValues(alpha: 0),
+              ],
             ),
           ),
           child: Scaffold(
@@ -94,26 +100,29 @@ class PlayerScreen extends ConsumerWidget {
                         style: AppText.display(size: 24),
                       ),
                     ),
+                    // The cover sits a little low so the frosted controls
+                    // overlap its bottom edge (painted after, so on top).
                     Expanded(
-                      child: Center(
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            if (track.showBlob) ...[
-                              _Ring(size: artSize * 1.67, alpha: 0.12),
-                              _Ring(size: artSize * 1.33, alpha: 0.2),
+                      child: Transform.translate(
+                        offset: const Offset(0, _overlap),
+                        child: Center(
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              if (track.showBlob) ...[
+                                _Ring(size: artSize * 1.67, alpha: 0.12),
+                                _Ring(size: artSize * 1.33, alpha: 0.2),
+                              ],
+                              PlayerArt(track: track, size: artSize, heroTag: heroTag, playing: status.playing),
                             ],
-                            PlayerArt(
-                              track: track,
-                              size: artSize,
-                              heroTag: heroTag,
-                              playing: status.playing,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                    GlassCard(
+                    Frost(
+                      key: const ValueKey('player-controls'),
+                      borderRadius: BorderRadius.circular(24),
+                      sigma: 18,
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                       child: Column(
                         children: [
@@ -171,13 +180,13 @@ class _Ring extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: context.colors.textSecondary.withValues(alpha: alpha)),
-        ),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: context.colors.textSecondary.withValues(alpha: alpha)),
+    ),
+  );
 }
 
 class _PlayPauseButton extends StatelessWidget {
@@ -247,7 +256,10 @@ class _SkipButton extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: Text('15', style: AppText.body(size: 9, weight: FontWeight.w600, color: c.textSecondary)),
+            child: Text(
+              '15',
+              style: AppText.body(size: 9, weight: FontWeight.w600, color: c.textSecondary),
+            ),
           ),
         ],
       ),

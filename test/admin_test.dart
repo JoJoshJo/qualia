@@ -1,21 +1,20 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qualia/core/router/app_router.dart';
 import 'package:qualia/core/storage/prefs.dart';
 import 'package:qualia/features/admin/data/admin_media.dart';
+import 'package:qualia/features/admin/data/admin_providers.dart';
 import 'package:qualia/features/admin/data/admin_state.dart';
+import 'package:qualia/features/admin/data/moderation_repository.dart';
 import 'package:qualia/features/admin/data/roles.dart';
 import 'package:qualia/features/admin/state/admin_controller.dart';
-import 'package:qualia/features/admin/ui/admin_hub_page.dart';
-import 'package:qualia/features/admin/ui/moderation_pages.dart';
 import 'package:qualia/features/audio/data/audio_post.dart';
 import 'package:qualia/features/audio/data/audio_repository.dart';
 import 'package:qualia/features/auth/data/session.dart';
 import 'package:qualia/features/book_club/data/book_club_models.dart';
 import 'package:qualia/features/book_club/data/book_club_repository.dart';
+import 'package:qualia/features/book_club/data/club_admin_repository.dart';
 import 'package:qualia/features/book_club/state/club_local.dart';
 import 'package:qualia/features/player/state/sleep_timer_controller.dart';
 import 'package:qualia/features/settings/state/account.dart';
@@ -42,6 +41,11 @@ AudioPost draft({String id = 'a-new', String title = 'Morning sit'}) => AudioPos
       audioAsset: '/docs/admin/morning.m4a',
       isDraft: true,
     );
+
+const serverKeys = [MockAudioRepository.key, MockClubAdminRepository.key, MockModerationRepository.key];
+
+Future<Moderation> mod(ProviderContainer c) => c.read(moderationProvider.future);
+Future<ClubAdmin> club(ProviderContainer c) => c.read(clubAdminProvider.future);
 
 void main() {
   late SharedPreferences prefs;
@@ -71,7 +75,7 @@ void main() {
       role = UserRole.user;
       final c = container();
       final a = c.read(adminProvider.notifier);
-      final before = jsonEncode(c.read(adminProvider).toJson());
+      final before = {for (final k in serverKeys) k: prefs.getString(k)};
       final calls = <String, Future<void> Function()>{
         'saveAudio': () => a.saveAudio(draft(), publish: true),
         'unpublishAudio': () => a.unpublishAudio(mockAudioPosts.first.id),
@@ -94,8 +98,8 @@ void main() {
       for (final e in calls.entries) {
         await expectLater(e.value(), throwsA(isA<AdminDenied>()), reason: e.key);
       }
-      expect(jsonEncode(c.read(adminProvider).toJson()), before, reason: 'nothing changed');
-      expect(c.read(adminProvider).log, isEmpty);
+      expect({for (final k in serverKeys) k: prefs.getString(k)}, before, reason: 'nothing changed');
+      expect((await mod(c)).log, isEmpty);
     });
 
     test('moderators moderate but can\'t run admin actions', () async {
@@ -116,10 +120,10 @@ void main() {
       final c = container();
       final a = c.read(adminProvider.notifier);
       await a.setRole('u-maya', UserRole.moderator);
-      expect(a.roleOf('u-maya'), UserRole.moderator);
-      expect(c.read(membersProvider).firstWhere((m) => m.member.id == 'u-maya').role, UserRole.moderator);
+      expect(await a.roleOf('u-maya'), UserRole.moderator);
+      expect((await c.read(membersProvider.future)).firstWhere((m) => m.member.id == 'u-maya').role, UserRole.moderator);
       await expectLater(a.setRole(me.id, UserRole.user), throwsArgumentError);
-      expect(c.read(adminProvider).log.first.action, 'set role');
+      expect((await mod(c)).log.first.action, 'set role');
     });
   });
 
@@ -153,9 +157,9 @@ void main() {
       expect((await c.read(audioPostsProvider.future)).any((p) => p.id == 'a-new'), isFalse);
 
       await a.deleteAudio('a-new');
-      expect(c.read(adminProvider).audio.any((p) => p.id == 'a-new'), isFalse);
+      expect((await c.read(audioLibraryProvider.future)).any((p) => p.id == 'a-new'), isFalse);
 
-      expect(c.read(adminProvider).log.map((e) => e.action),
+      expect((await mod(c)).log.map((e) => e.action),
           ['delete audio', 'unpublish audio', 'edit audio', 'publish audio', 'save audio draft']);
     });
 
@@ -164,8 +168,8 @@ void main() {
       await expectLater(a.saveAudio(draft(title: '  '), publish: true), throwsArgumentError);
       await expectLater(a.saveAudio(draft().copyWith(durationSec: 0), publish: true), throwsArgumentError);
       await a.saveAudio(draft(), publish: true);
-      expect(container().read(adminProvider).audio.any((p) => p.id == 'a-new'), isTrue);
-      expect(prefs.getString(AdminController.key), isNotNull);
+      expect((await container().read(audioLibraryProvider.future)).any((p) => p.id == 'a-new'), isTrue);
+      expect(prefs.getString(MockAudioRepository.key), isNotNull);
     });
   });
 
@@ -210,7 +214,7 @@ void main() {
 
       final poll = await a.openVote(
           [book('1'), book('rec:rec-tom'), book('3')], now.add(const Duration(days: 3)));
-      expect(c.read(adminProvider).recStatus['rec-tom'], RecStatus.shortlisted);
+      expect((await club(c)).recStatus['rec-tom'], RecStatus.shortlisted);
       final open = (await c.read(activePollProvider.future))!;
       expect(open.id, poll.id);
       expect(open.votes.values.every((v) => v == 0), isTrue);
@@ -227,9 +231,9 @@ void main() {
 
       final winner = await a.pickWinner();
       expect(winner.id, 'rec:rec-tom', reason: 'my vote is the only one');
-      expect(c.read(adminProvider).nextBook!.id, 'rec:rec-tom');
-      expect(c.read(adminProvider).recStatus['rec-tom'], RecStatus.used);
-      expect(c.read(adminProvider).log.take(3).map((e) => e.action), ['pick winner', 'close vote', 'open vote']);
+      expect((await club(c)).nextBook!.id, 'rec:rec-tom');
+      expect((await club(c)).recStatus['rec-tom'], RecStatus.used);
+      expect((await mod(c)).log.take(3).map((e) => e.action), ['pick winner', 'close vote', 'open vote']);
     });
 
     test('closing the existing mock vote early', () async {
@@ -248,21 +252,21 @@ void main() {
       role = UserRole.moderator;
       final c = container();
       final a = c.read(adminProvider.notifier);
-      expect(c.read(reportQueueProvider).map((r) => r.report.id), ['rep-1', 'rep-2', 'rep-3']);
+      expect((await c.read(reportQueueProvider.future)).map((r) => r.report.id), ['rep-1', 'rep-2', 'rep-3']);
       expect(c.read(openReportCountProvider), 3);
 
       await a.removePost('o4', reportId: 'rep-1');
       await a.dismissReport('rep-3');
       await a.suspend('u-leo', days: 7, reportId: 'rep-2');
 
-      expect({for (final r in c.read(reportQueueProvider)) r.report.id: r.status}, {
+      expect({for (final r in await c.read(reportQueueProvider.future)) r.report.id: r.status}, {
         'rep-1': ReportStatus.actioned,
         'rep-2': ReportStatus.actioned,
         'rep-3': ReportStatus.dismissed,
       });
       expect(c.read(openReportCountProvider), 0);
 
-      final log = c.read(adminProvider).log;
+      final log = (await mod(c)).log;
       expect(log.map((e) => '${e.action} ${e.targetType} ${e.targetId}'),
           ['suspend member profile u-leo', 'dismiss report report rep-3', 'remove post post o4']);
       expect(log.every((e) => e.actorId == me.id && e.at == now), isTrue);
@@ -280,11 +284,17 @@ void main() {
       final c = container();
       clock = now.add(const Duration(minutes: 5));
       await c.read(clubLocalProvider.notifier).report(ReportTarget.post, 'o2', ReportReason.spam, 'ad');
-      expect(c.read(reportQueueProvider).first.report.reporter.id, me.id);
+      expect((await c.read(reportQueueProvider.future)).first.report.reporter.id, me.id);
       expect(c.read(openReportCountProvider), 4);
     });
 
     test('a suspended member can\'t post until it ends; unsuspend restores it', () async {
+      Future<String?> suspensionOfLeo() async {
+        final c = container(who: mockLeo);
+        await c.read(moderationProvider.future);
+        return c.read(mySuspensionProvider);
+      }
+
       final a = container().read(adminProvider.notifier);
       await a.suspend('u-leo', days: 7);
       await expectLater(a.suspend(me.id), throwsArgumentError, reason: 'not yourself');
@@ -302,9 +312,9 @@ void main() {
 
       clock = now;
       await container().read(adminProvider.notifier).suspend('u-leo');
-      expect(container(who: mockLeo).read(mySuspensionProvider), isNotNull, reason: 'permanent');
+      expect(await suspensionOfLeo(), isNotNull, reason: 'permanent');
       await container().read(adminProvider.notifier).unsuspend('u-leo');
-      expect(container(who: mockLeo).read(mySuspensionProvider), isNull);
+      expect(await suspensionOfLeo(), isNull);
     });
   });
 
@@ -389,7 +399,7 @@ void main() {
       await t.tap(find.text('Remove').last);
       await t.pumpAndSettle();
       expect(find.text('3 h of 24 h'), findsNothing);
-      expect(c.read(adminProvider).log.first.action, 'remove post');
+      expect((await t.runAsync(() => c.read(moderationProvider.future)))!.log.first.action, 'remove post');
     });
 
     testWidgets('new audio: pick a file, length read from it, publish shows it on Home data', (t) async {
@@ -439,7 +449,7 @@ void main() {
       await t.runAsync(() => c.read(adminProvider.notifier).removePost('o4'));
       await t.runAsync(() => c.read(accountActionsProvider).signOut());
       await t.pump(const Duration(milliseconds: 600));
-      expect(c.read(sharedPreferencesProvider).getString(AdminController.key), isNotNull);
+      expect(c.read(sharedPreferencesProvider).getString(MockModerationRepository.key), isNotNull);
     });
   });
 }

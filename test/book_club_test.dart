@@ -302,10 +302,13 @@ void main() {
       return c;
     }
 
-    /// Scrolls the thread until [f] is built and on screen.
+    /// Scrolls the thread until [f] is built, then clear of the frosted
+    /// header (which takes taps at the top of the screen).
     Future<void> reveal(WidgetTester t, Finder f) async {
       await t.scrollUntilVisible(f, 200,
           scrollable: find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first);
+      await t.pump();
+      Scrollable.ensureVisible(t.element(f), alignment: 0.4);
       await t.pump();
     }
 

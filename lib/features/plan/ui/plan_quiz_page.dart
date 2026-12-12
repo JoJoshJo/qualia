@@ -12,6 +12,7 @@ import '../../../core/widgets/glass_icon_button.dart';
 import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/progress_dots.dart';
 import '../../../core/widgets/qualia_background.dart';
+import '../../../mock/mock_assets.dart';
 import '../data/plan_generator.dart';
 import '../data/plan_models.dart';
 import '../state/plan_controller.dart';
@@ -54,13 +55,13 @@ class _PlanQuizPageState extends ConsumerState<PlanQuizPage> {
   }
 
   bool get _answered => switch (_step) {
-        0 => _goal != null,
-        1 => _experience != null,
-        2 => _minutes != null,
-        3 => _time != null,
-        4 => _helps.isNotEmpty,
-        _ => true,
-      };
+    0 => _goal != null,
+    1 => _experience != null,
+    2 => _minutes != null,
+    3 => _time != null,
+    4 => _helps.isNotEmpty,
+    _ => true,
+  };
 
   void _go(int step) {
     _advance?.cancel();
@@ -84,14 +85,18 @@ class _PlanQuizPageState extends ConsumerState<PlanQuizPage> {
 
   Future<void> _build() async {
     setState(() => _building = true);
-    await ref.read(planProvider.notifier).create(PlanAnswers(
-          goal: _goal!,
-          experience: _experience!,
-          minutes: _minutes!,
-          time: _time!,
-          helps: {..._helps},
-          days: _days,
-        ));
+    await ref
+        .read(planProvider.notifier)
+        .create(
+          PlanAnswers(
+            goal: _goal!,
+            experience: _experience!,
+            minutes: _minutes!,
+            time: _time!,
+            helps: {..._helps},
+            days: _days,
+          ),
+        );
     if (!mounted) return;
     widget.returnToPlan ? context.pop() : context.pushReplacement(Routes.plan);
   }
@@ -101,123 +106,128 @@ class _PlanQuizPageState extends ConsumerState<PlanQuizPage> {
     final reduced = Motion.reduced(context);
     final last = _step == _count - 1;
     return QualiaBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+      child: Stack(
+        children: [
+          const Positioned.fill(child: _SoftPhoto()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Back', onPressed: _back),
-                    Expanded(child: Center(child: ProgressDots(step: _step, count: _count))),
-                    const SizedBox(width: 44),
+                    Row(
+                      children: [
+                        GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Back', onPressed: _back),
+                        Expanded(
+                          child: Center(
+                            child: ProgressDots(step: _step, count: _count),
+                          ),
+                        ),
+                        const SizedBox(width: 44),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const Center(child: PlanBadge(heroTag: HeroTags.planCard, size: 56)),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: reduced ? Motion.short : Motion.medium,
+                        switchInCurve: Motion.curve,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, anim) {
+                          final incoming = child.key == ValueKey(_step);
+                          final dx = (_forward == incoming ? 1 : -1) * 0.12;
+                          final fade = FadeTransition(opacity: anim, child: child);
+                          if (reduced) return fade;
+                          return SlideTransition(
+                            position: Tween(begin: Offset(dx, 0), end: Offset.zero).animate(anim),
+                            child: fade,
+                          );
+                        },
+                        child: KeyedSubtree(key: ValueKey(_step), child: _question()),
+                      ),
+                    ),
+                    GoldButton(
+                      label: last ? 'Build my plan' : 'Next',
+                      icon: last ? Icons.auto_awesome_rounded : Icons.arrow_forward_rounded,
+                      expand: true,
+                      loading: _building,
+                      onPressed: !_answered ? null : (last ? _build : () => _go(_step + 1)),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                const Center(child: PlanBadge(heroTag: HeroTags.planCard, size: 56)),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: reduced ? Motion.short : Motion.medium,
-                    switchInCurve: Motion.curve,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, anim) {
-                      final incoming = child.key == ValueKey(_step);
-                      final dx = (_forward == incoming ? 1 : -1) * 0.12;
-                      final fade = FadeTransition(opacity: anim, child: child);
-                      if (reduced) return fade;
-                      return SlideTransition(
-                        position: Tween(begin: Offset(dx, 0), end: Offset.zero).animate(anim),
-                        child: fade,
-                      );
-                    },
-                    child: KeyedSubtree(key: ValueKey(_step), child: _question()),
-                  ),
-                ),
-                GoldButton(
-                  label: last ? 'Build my plan' : 'Next',
-                  icon: last ? Icons.auto_awesome_rounded : Icons.arrow_forward_rounded,
-                  expand: true,
-                  loading: _building,
-                  onPressed: !_answered ? null : (last ? _build : () => _go(_step + 1)),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _question() => switch (_step) {
-        0 => _Question(
-            title: 'What would you like more of?',
-            children: [
-              for (final g in PlanGoal.values)
-                PlanChoice(label: g.label, selected: _goal == g, onTap: () => _pick(() => _goal = g)),
-            ],
+    0 => _Question(
+      title: 'What would you like more of?',
+      children: [
+        for (final g in PlanGoal.values)
+          PlanChoice(label: g.label, selected: _goal == g, onTap: () => _pick(() => _goal = g)),
+      ],
+    ),
+    1 => _Question(
+      title: 'How familiar is this?',
+      children: [
+        for (final e in PlanExperience.values)
+          PlanChoice(label: e.label, selected: _experience == e, onTap: () => _pick(() => _experience = e)),
+      ],
+    ),
+    2 => _Question(
+      title: 'How much time a day?',
+      subtitle: 'Short and often works better than long and rare.',
+      children: [
+        for (final m in planMinuteOptions)
+          PlanChoice(label: '$m minutes', selected: _minutes == m, onTap: () => _pick(() => _minutes = m)),
+      ],
+    ),
+    3 => _Question(
+      title: 'When suits you best?',
+      subtitle: !_timeChosen && _time != null
+          ? 'Suggested for ${_goal!.label.toLowerCase()}. Pick another if it suits you better.'
+          : 'Your reminder will be at this time.',
+      children: [
+        for (final t in PlanTimeOfDay.values)
+          PlanChoice(
+            label: t.label,
+            selected: _time == t,
+            onTap: () => _pick(() {
+              _time = t;
+              _timeChosen = true;
+            }),
           ),
-        1 => _Question(
-            title: 'How familiar is this?',
-            children: [
-              for (final e in PlanExperience.values)
-                PlanChoice(
-                  label: e.label,
-                  selected: _experience == e,
-                  onTap: () => _pick(() => _experience = e),
-                ),
-            ],
+      ],
+    ),
+    4 => _Question(
+      title: 'What helps you?',
+      subtitle: 'Pick one to three.',
+      children: [
+        for (final h in PlanHelp.values)
+          PlanChoice(
+            label: h.label,
+            selected: _helps.contains(h),
+            multi: true,
+            onTap: () => setState(() => _helps.contains(h) ? _helps.remove(h) : _helps.add(h)),
           ),
-        2 => _Question(
-            title: 'How much time a day?',
-            subtitle: 'Short and often works better than long and rare.',
-            children: [
-              for (final m in planMinuteOptions)
-                PlanChoice(label: '$m minutes', selected: _minutes == m, onTap: () => _pick(() => _minutes = m)),
-            ],
-          ),
-        3 => _Question(
-            title: 'When suits you best?',
-            subtitle: !_timeChosen && _time != null
-                ? 'Suggested for ${_goal!.label.toLowerCase()}. Pick another if it suits you better.'
-                : 'Your reminder will be at this time.',
-            children: [
-              for (final t in PlanTimeOfDay.values)
-                PlanChoice(
-                  label: t.label,
-                  selected: _time == t,
-                  onTap: () => _pick(() {
-                    _time = t;
-                    _timeChosen = true;
-                  }),
-                ),
-            ],
-          ),
-        4 => _Question(
-            title: 'What helps you?',
-            subtitle: 'Pick one to three.',
-            children: [
-              for (final h in PlanHelp.values)
-                PlanChoice(
-                  label: h.label,
-                  selected: _helps.contains(h),
-                  multi: true,
-                  onTap: () => setState(() => _helps.contains(h) ? _helps.remove(h) : _helps.add(h)),
-                ),
-            ],
-          ),
-        _ => _Question(
-            title: 'How many days a week?',
-            subtitle: 'Rest days are spread out. You can change them later.',
-            children: [
-              for (final d in planDayOptions)
-                PlanChoice(label: '$d days', selected: _days == d, onTap: () => setState(() => _days = d)),
-            ],
-          ),
-      };
+      ],
+    ),
+    _ => _Question(
+      title: 'How many days a week?',
+      subtitle: 'Rest days are spread out. You can change them later.',
+      children: [
+        for (final d in planDayOptions)
+          PlanChoice(label: '$d days', selected: _days == d, onTap: () => setState(() => _days = d)),
+      ],
+    ),
+  };
 }
 
 class _Question extends StatelessWidget {
@@ -247,6 +257,45 @@ class _Question extends StatelessWidget {
         const SizedBox(height: 24),
         for (final c in children) Padding(padding: const EdgeInsets.only(bottom: 10), child: c),
       ],
+    );
+  }
+}
+
+/// A softly blurred photo behind the quiz, under a scrim of the page colour
+/// so text keeps its contrast. Decoded tiny and scaled up: the blur costs
+/// nothing per frame (a live blur filter would redraw on every slide).
+class _SoftPhoto extends StatelessWidget {
+  const _SoftPhoto();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ExcludeSemantics(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image(
+            image: ResizeImage(const AssetImage(Photos.categoryMeditate), width: 36),
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  c.base.withValues(alpha: c.isDark ? 0.55 : 0.62),
+                  c.base.withValues(alpha: c.isDark ? 0.72 : 0.8),
+                  c.base.withValues(alpha: 0.94),
+                ],
+                stops: const [0, 0.55, 1],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

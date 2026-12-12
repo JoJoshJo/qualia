@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/storage/prefs.dart';
+import '../../../core/storage/safe_json.dart';
 
 /// One finished practice session, kept on the phone for progress later
 /// (FEATURES §9). Mirrors what a `practice_sessions` table would hold.
@@ -63,17 +64,17 @@ class PracticeLog extends ChangeNotifier {
   static const minSeconds = 30;
 
   List<PracticeSession> all() {
-    final raw = _prefs.getStringList(key) ?? const [];
+    // Bad entries are skipped, never thrown: this feeds Home and Profile.
     return [
-      for (final r in raw)
-        PracticeSession.fromJson((jsonDecode(r) as Map).cast<String, Object?>()),
+      for (final r in SafeJson.stringList(_prefs, key) ?? const <String>[])
+        ?SafeJson.one(SafeJson.map(r), PracticeSession.fromJson),
     ];
   }
 
   /// Saves [s] unless it's under [minSeconds]. Returns whether it was saved.
   Future<bool> add(PracticeSession s) async {
     if (s.seconds < minSeconds) return false;
-    final raw = _prefs.getStringList(key) ?? const [];
+    final raw = SafeJson.stringList(_prefs, key) ?? const [];
     await _prefs.setStringList(key, [...raw, jsonEncode(s.toJson())]);
     notifyListeners();
     return true;

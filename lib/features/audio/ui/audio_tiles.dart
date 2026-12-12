@@ -27,9 +27,10 @@ class AudioCard extends ConsumerWidget {
     return PhotoCard(
       imageAsset: post.coverAsset,
       heroTag: HeroTags.audio(post.id),
-      eyebrow: '${post.category.label} · ${Format.relative(post.publishedAt)}',
+      eyebrow: Format.relative(post.publishedAt),
       title: post.title,
-      subtitle: '${post.authorName} · ${Format.duration(post.durationSec)}',
+      subtitle: post.authorName,
+      pills: [post.category.label, Format.duration(post.durationSec)],
       height: 210,
       trailing: GoldPlayIcon(
         label: 'Play ${post.title}',

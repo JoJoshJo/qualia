@@ -1,9 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frost.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/router/routes.dart';
@@ -115,15 +114,15 @@ class _Bar extends StatelessWidget {
             decoration: BoxDecoration(borderRadius: shape, boxShadow: c.glassShadow),
             child: ClipRRect(
               borderRadius: shape,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: BlurIf(
+                sigma: 18,
                 child: Material(
                   type: MaterialType.transparency,
                   child: Ink(
                     height: MiniPlayer.height,
                     decoration: BoxDecoration(
-                      gradient: c.glass,
-                      color: c.navTint,
+                      gradient: Glass.blurs(context) ? c.glass : null,
+                      color: Glass.blurs(context) ? c.navTint : c.frostSolid,
                       borderRadius: shape,
                       border: Border.all(color: c.glassBorder),
                     ),

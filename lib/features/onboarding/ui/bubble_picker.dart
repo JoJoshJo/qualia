@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/interests.dart';
 import 'bubble_layout.dart';
@@ -131,7 +132,7 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final reduce = Motion.reduced(context);
     final duration = reduce ? Duration.zero : const Duration(milliseconds: 260);
     return Semantics(
       button: true,
@@ -141,7 +142,8 @@ class _Bubble extends StatelessWidget {
       child: AnimatedScale(
         duration: duration,
         curve: Curves.easeOutBack,
-        scale: selected ? 1.06 : 1,
+        // No pop with reduce motion: the gold fill shows it's picked.
+        scale: selected && !reduce ? 1.06 : 1,
         child: GestureDetector(
           onTap: onTap,
           child: AnimatedContainer(
@@ -156,7 +158,7 @@ class _Bubble extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: selected ? context.colors.goldShadow : const Color(0x00000000),
+                  color: selected ? context.colors.goldShadow : context.colors.goldShadow.withValues(alpha: 0),
                   blurRadius: 28,
                   offset: const Offset(0, 8),
                 ),

@@ -202,6 +202,27 @@ abstract final class PlanGenerator {
   static PlanActivity guided(AudioPost p) =>
       PlanActivity(type: ActivityType.audio, ref: p.id, minutes: _minutesOf(p), title: p.title);
 
+  /// Stands in for a guided audio that's no longer published: a sound
+  /// from the goal's pool at the same length (sounds fit any length).
+  static PlanActivity replacement(PlanAnswers a, int weekday, PlanActivity gone) {
+    final pool = soundPool(a);
+    return sound(pool[weekday % pool.length], math.max(1, gone.minutes));
+  }
+
+  /// [plan] with every guided audio that isn't in [published] replaced,
+  /// or [plan] itself when nothing needs to change.
+  static Plan withoutMissingAudio(Plan plan, List<AudioPost> published) {
+    final ids = {for (final p in published) p.id};
+    bool gone(PlanActivity x) => x.type == ActivityType.audio && !ids.contains(x.ref);
+    if (!plan.days.any((d) => d.activities.any(gone))) return plan;
+    return plan.copyWith(days: [
+      for (final d in plan.days)
+        d.copyWith(activities: [
+          for (final x in d.activities) gone(x) ? replacement(plan.answers, d.weekday, x) : x,
+        ]),
+    ]);
+  }
+
   /// Everything a user can swap an activity for: every pattern, sound and
   /// piece of audio, at about the same length.
   static List<PlanActivity> swapOptions(PlanActivity current, {required List<AudioPost> audio}) {

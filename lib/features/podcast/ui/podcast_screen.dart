@@ -16,6 +16,7 @@ class PodcastScreen extends ConsumerWidget {
     final episodes = ref.watch(episodesProvider);
 
     return TabScrollView(
+      title: 'Podcast',
       gap: 12,
       children: [
         AsyncSlot(

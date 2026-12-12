@@ -28,6 +28,7 @@ class BookClubScreen extends ConsumerWidget {
     final threads = ref.watch(threadsProvider);
 
     return TabScrollView(
+      title: 'Book club',
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

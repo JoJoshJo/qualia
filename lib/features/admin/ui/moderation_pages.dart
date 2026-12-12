@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frost.dart';
+import '../../../core/widgets/frosted_sheet.dart';
+
 import '../../../core/format.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -9,12 +12,12 @@ import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/layout.dart';
 import '../../../core/widgets/qualia_avatar.dart';
 import '../../../core/widgets/qualia_pill.dart';
-import '../../../mock/mock_book_club.dart';
 import '../../book_club/data/book_club_models.dart';
-import '../../book_club/data/book_club_repository.dart';
 import '../../book_club/state/club_local.dart';
 import '../../player/state/sleep_timer_controller.dart' show clockProvider;
+import '../data/admin_providers.dart';
 import '../data/admin_state.dart';
+import '../data/moderation_repository.dart';
 import '../data/roles.dart';
 import '../state/admin_controller.dart';
 import 'admin_common.dart';
@@ -25,100 +28,16 @@ const reportTarget = Duration(hours: 24);
 /// After this a report is shown in amber.
 const reportAmberAfter = Duration(hours: 12);
 
-const _amber = Color(0xFFE3A03C);
-
-// ── Data for the screens ───────────────────────────────────────────────
-
-class QueueItem {
-  const QueueItem(this.report, this.status);
-
-  final QueuedReport report;
-  final ReportStatus status;
-}
-
-/// Everyone's reports (mock members + the user's own), newest first.
-final reportQueueProvider = Provider<List<QueueItem>>((ref) {
-  final now = ref.watch(clockProvider)();
-  final status = ref.watch(adminProvider.select((a) => a.reportStatus));
-  final me = ref.watch(clubMeProvider);
-  final mine = ref.watch(clubLocalProvider.select((s) => s.reports));
-  final all = [
-    ...mockReports(now),
-    for (final r in mine)
-      QueuedReport(
-        id: 'mine-${r.createdAt.microsecondsSinceEpoch}',
-        reporter: me,
-        target: r.target,
-        targetId: r.targetId,
-        reason: r.reason,
-        details: r.details,
-        createdAt: r.createdAt,
-      ),
-  ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-  return [for (final r in all) QueueItem(r, status[r.id] ?? ReportStatus.open)];
-});
-
-final openReportCountProvider =
-    Provider<int>((ref) => ref.watch(reportQueueProvider).where((r) => r.status == ReportStatus.open).length);
-
-/// A post with its thread and, for a reply, the post it answers.
-typedef PostContext = ({ClubThread thread, ThreadPost post, ThreadPost? parent});
-
-/// Every post in every thread (including the user's own), by id.
-final allPostsProvider = FutureProvider<Map<String, PostContext>>((ref) async {
-  final repo = ref.watch(bookClubRepositoryProvider);
-  final mine = ref.watch(clubLocalProvider.select((s) => s.myPosts));
-  final out = <String, PostContext>{};
-  for (final t in await ref.watch(threadsProvider.future)) {
-    final posts = [...await repo.getPosts(t.id), for (final p in mine) if (p.threadId == t.id) p];
-    final byId = {for (final p in posts) p.id: p};
-    for (final p in posts) {
-      out[p.id] = (thread: t, post: p, parent: p.parentId == null ? null : byId[p.parentId]);
-    }
-  }
-  return out;
-});
-
-class MemberInfo {
-  const MemberInfo(this.member, this.role, this.suspended, this.until);
-
-  final ClubMember member;
-  final UserRole role;
-  final bool suspended;
-
-  /// Null with [suspended] = permanent.
-  final DateTime? until;
-}
-
-/// The club's members (mock) plus the signed-in user.
-final membersProvider = Provider<List<MemberInfo>>((ref) {
-  final admin = ref.watch(adminProvider);
-  final now = ref.watch(clockProvider)();
-  final me = ref.watch(clubMeProvider);
-  final myRole = ref.watch(currentRoleProvider);
-  final ctrl = ref.read(adminProvider.notifier);
-  return [
-    for (final m in [...mockMembers, me])
-      MemberInfo(
-        m,
-        m.id == me.id ? myRole : ctrl.roleOf(m.id),
-        admin.isSuspended(m.id, now),
-        admin.suspended[m.id],
-      ),
-  ];
-});
-
 ClubMember memberById(WidgetRef ref, String id) =>
-    ref.read(membersProvider).where((m) => m.member.id == id).firstOrNull?.member ??
+    (ref.watch(membersProvider).value ?? const []).where((m) => m.member.id == id).firstOrNull?.member ??
     ClubMember(id: id, name: 'Member');
 
 // ── Suspend / role sheets (shared with posts and profiles) ─────────────
 
 /// Suspend for 7 days or permanently. Returns whether it was done.
 Future<bool> suspendMember(BuildContext context, WidgetRef ref, ClubMember m, {String? reportId}) async {
-  final days = await showModalBottomSheet<int?>(
+  final days = await showFrostedSheet<int?>(
     context: context,
-    backgroundColor: context.colors.surface,
     builder: (s) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -155,10 +74,9 @@ Future<bool> suspendMember(BuildContext context, WidgetRef ref, ClubMember m, {S
 
 /// Moderator view of a member: status, suspend / unsuspend, role (admins).
 Future<void> showMemberAdmin(BuildContext context, WidgetRef ref, String memberId) =>
-    showModalBottomSheet<void>(
+    showFrostedSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: context.colors.surface,
       builder: (_) => _MemberAdminSheet(memberId: memberId),
     );
 
@@ -169,7 +87,7 @@ class _MemberAdminSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final info = ref.watch(membersProvider).where((m) => m.member.id == memberId).firstOrNull;
+    final info = (ref.watch(membersProvider).value ?? const []).where((m) => m.member.id == memberId).firstOrNull;
     if (info == null) return const SizedBox.shrink();
     final m = info.member;
     final isMe = m.id == ref.watch(clubMeProvider).id;
@@ -270,7 +188,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(reportQueueProvider);
+    final all = ref.watch(reportQueueProvider).value ?? const [];
     final shown = [for (final r in all) if ((r.status == ReportStatus.open) == _open) r];
     return AdminGate(
       min: UserRole.moderator,
@@ -310,13 +228,13 @@ class ReportCard extends ConsumerWidget {
     final age = now.difference(r.createdAt);
     final overdue = age >= reportAmberAfter;
     final ctx = r.target == ReportTarget.post ? (ref.watch(allPostsProvider).value ?? const {})[r.targetId] : null;
-    final removed = ref.watch(adminProvider.select((a) => a.removedPosts.contains(r.targetId)));
+    final removed = ref.watch(moderationProvider).value?.removedPosts.contains(r.targetId)?? false;
     final subject = r.target == ReportTarget.profile ? memberById(ref, r.targetId) : ctx?.post.author;
     final ctrl = ref.read(adminProvider.notifier);
     final open = item.status == ReportStatus.open;
 
     return GlassCard(
-      borderColor: open && overdue ? _amber.withValues(alpha: 0.8) : null,
+      borderColor: open && overdue ? c.warning.withValues(alpha: 0.8) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -332,7 +250,7 @@ class ReportCard extends ConsumerWidget {
                 Text(
                   '${age.inHours} h of ${reportTarget.inHours} h',
                   key: ValueKey('age-${r.id}'),
-                  style: AppText.body(size: 12, color: overdue ? _amber : c.textSecondary, weight: overdue ? FontWeight.w600 : FontWeight.w400),
+                  style: AppText.body(size: 12, color: overdue ? c.warning : c.textSecondary, weight: overdue ? FontWeight.w600 : FontWeight.w400),
                 )
               else
                 Tag(item.status == ReportStatus.dismissed ? 'Dismissed' : 'Actioned'),
@@ -365,7 +283,9 @@ class ReportCard extends ConsumerWidget {
                   )
                 : ctx == null
                     ? Text('This post is gone.', style: AppText.sub(context))
-                    : GestureDetector(
+                    : Semantics(
+                    button: true,
+                    child: GestureDetector(
                         onTap: () => context.push(Routes.thread(ctx.thread.id), extra: ctx.thread),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,6 +310,7 @@ class ReportCard extends ConsumerWidget {
                           ],
                         ),
                       ),
+          ),
           ),
           if (open) ...[
             const SizedBox(height: 8),
@@ -441,7 +362,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
   Widget build(BuildContext context) {
     final q = _q.trim().toLowerCase();
     final members = [
-      for (final m in ref.watch(membersProvider))
+      for (final m in ref.watch(membersProvider).value ?? const <MemberInfo>[])
         if (q.isEmpty || m.member.name.toLowerCase().contains(q)) m,
     ];
     return AdminGate(
@@ -449,17 +370,8 @@ class _MembersPageState extends ConsumerState<MembersPage> {
       child: DetailScaffold(
         children: [
           const AdminTitle('Members'),
-          TextField(
-            onChanged: (v) => setState(() => _q = v),
-            decoration: InputDecoration(
-              hintText: 'Search members',
-              prefixIcon: const Icon(Icons.search_rounded),
-              filled: true,
-              fillColor: context.colors.glassFill,
-              isDense: true,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-            ),
-          ),
+          FrostSearchField(
+            hint: 'Search members', onChanged: (v) => setState(() => _q = v)),
           if (members.isEmpty) Text('No one matches "${_q.trim()}".', style: AppText.sub(context, size: 14)),
           for (final m in members)
             AdminRow(
@@ -486,7 +398,7 @@ class ModLogPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final log = ref.watch(adminProvider.select((a) => a.log));
+    final log = ref.watch(moderationProvider).value?.log?? const [];
     return AdminGate(
       min: UserRole.moderator,
       child: DetailScaffold(

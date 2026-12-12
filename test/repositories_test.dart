@@ -4,6 +4,7 @@ import 'package:qualia/features/audio/data/audio_post.dart';
 import 'package:qualia/features/audio/data/audio_repository.dart';
 import 'package:qualia/features/book_club/data/book_club_repository.dart';
 import 'package:qualia/features/podcast/data/podcast_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('podcast episodes come newest first', () async {
@@ -16,7 +17,8 @@ void main() {
   });
 
   test('Stan\'s audio: newest first, category filter', () async {
-    const repo = MockAudioRepository();
+    SharedPreferences.setMockInitialValues({});
+    final repo = MockAudioRepository(await SharedPreferences.getInstance());
     final all = await repo.getPosts();
     for (var i = 1; i < all.length; i++) {
       expect(all[i - 1].publishedAt.isAfter(all[i].publishedAt), isTrue);

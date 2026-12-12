@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frosted_sheet.dart';
+
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
@@ -9,35 +11,12 @@ import '../../../core/widgets/layout.dart';
 import '../../book_club/data/book_club_repository.dart';
 import '../../player/state/sleep_timer_controller.dart' show clockProvider;
 import '../../auth/data/session.dart';
-import '../../breathing/data/practice_log.dart';
+import '../../audio/data/audio_repository.dart';
+import '../data/admin_providers.dart';
 import '../data/admin_state.dart';
 import '../data/roles.dart';
 import '../state/admin_controller.dart';
-import 'admin_club_pages.dart';
 import 'admin_common.dart';
-import 'moderation_pages.dart';
-
-typedef AdminStats = ({int members, int plays, int posts, int openReports});
-
-/// The last 7 days. Plays: Stan's audio and episodes from the practice
-/// log (this phone, for now). Posts: every visible club post.
-final adminStatsProvider = FutureProvider<AdminStats>((ref) async {
-  final now = ref.watch(clockProvider)();
-  final since = now.subtract(const Duration(days: 7));
-  final sessions = ref.watch(practiceSessionsProvider);
-  final posts = await ref.watch(allPostsProvider.future);
-  final removed = ref.watch(adminProvider.select((a) => a.removedPosts));
-  return (
-    members: ref.watch(membersProvider).length,
-    plays: sessions
-        .where((s) => (s.type == 'audio' || s.type == 'episode') && s.date.isAfter(since))
-        .length,
-    posts: posts.values
-        .where((p) => !p.post.deleted && !removed.contains(p.post.id) && p.post.postedAt.isAfter(since))
-        .length,
-    openReports: ref.watch(openReportCountProvider),
-  );
-});
 
 /// Profile → Admin. Admins see everything; moderators see Reports,
 /// Members and the log.
@@ -48,10 +27,9 @@ class AdminHubPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(currentRoleProvider);
     final admin = role == UserRole.admin;
-    final state = ref.watch(adminProvider);
     final open = ref.watch(openReportCountProvider);
-    final drafts = state.audio.where((a) => a.isDraft).length;
-    final recs = ref.watch(allRecommendationsProvider).where((r) => r.status == RecStatus.fresh).length;
+    final drafts = (ref.watch(audioLibraryProvider).value ?? const []).where((a) => a.isDraft).length;
+    final recs = (ref.watch(allRecommendationsProvider).value ?? const []).where((r) => r.status == RecStatus.fresh).length;
     final poll = ref.watch(activePollProvider).value;
 
     Widget row(String key, IconData icon, String label, String route, {String? detail}) => Padding(
@@ -185,9 +163,8 @@ class _VersionTapperState extends ConsumerState<VersionTapper> {
     if (++_taps < 7) return;
     _taps = 0;
     final current = ref.read(currentRoleProvider);
-    final role = await showModalBottomSheet<UserRole>(
+    final role = await showFrostedSheet<UserRole>(
       context: context,
-      backgroundColor: context.colors.surface,
       builder: (s) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -221,12 +198,15 @@ class _VersionTapperState extends ConsumerState<VersionTapper> {
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _tap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(VersionTapper.version, textAlign: TextAlign.center, style: AppText.sub(context, size: 12)),
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _tap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text(VersionTapper.version, textAlign: TextAlign.center, style: AppText.sub(context, size: 12)),
+          ),
         ),
       );
 }

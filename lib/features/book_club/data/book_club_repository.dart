@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../mock/mock_book_club.dart';
 import '../../player/state/sleep_timer_controller.dart' show clockProvider;
-import '../../admin/state/admin_controller.dart';
+import '../../admin/data/moderation_repository.dart';
 import '../state/club_local.dart';
 import 'book_club_models.dart';
+import 'club_admin_repository.dart';
 import 'club_rules.dart';
 
 abstract interface class BookClubRepository {
@@ -58,13 +59,13 @@ final bookClubRepositoryProvider = Provider<BookClubRepository>(
 
 /// This month's book: set in the admin, or the repository's.
 final clubMonthProvider = FutureProvider<ClubMonth>((ref) async {
-  final set = ref.watch(adminProvider.select((a) => a.month));
+  final set = (await ref.watch(clubAdminProvider.future)).month;
   return set ?? await ref.watch(bookClubRepositoryProvider).getCurrentMonth();
 });
 
 /// Threads with the admin's new threads, deletions and pin/lock changes.
 final threadsProvider = FutureProvider<List<ClubThread>>((ref) async {
-  final admin = ref.watch(adminProvider);
+  final admin = await ref.watch(clubAdminProvider.future);
   return admin.applyThreads(await ref.watch(bookClubRepositoryProvider).getThreads());
 });
 
@@ -78,7 +79,7 @@ final threadPostsProvider = FutureProvider.family<List<ThreadPost>, String>(
 
 /// The vote: opened or closed in the admin, or the repository's.
 final activePollProvider = FutureProvider<BookPoll?>((ref) async {
-  final admin = ref.watch(adminProvider);
+  final admin = await ref.watch(clubAdminProvider.future);
   if (admin.pollSet) return admin.poll;
   return ref.watch(bookClubRepositoryProvider).getActivePoll();
 });
@@ -91,7 +92,7 @@ final bookProvider = FutureProvider.family<Book?, String>(
 /// blocked members hidden, their own like counted.
 final threadViewProvider = Provider.family<AsyncValue<List<ThreadPost>>, String>((ref, id) {
   final local = ref.watch(clubLocalProvider);
-  final removed = ref.watch(adminProvider.select((a) => a.removedPosts));
+  final removed = ref.watch(moderationProvider).value?.removedPosts ?? const <String>{};
   return ref.watch(threadPostsProvider(id)).whenData((posts) {
     final all = [
       for (final p in [...posts, for (final p in local.myPosts) if (p.threadId == id) p])

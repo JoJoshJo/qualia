@@ -1,15 +1,10 @@
 # Photo credits (Unsplash License)
 - login-bg.jpg: Brice Cooper, https://unsplash.com/photos/c2zyRJLHcIU
-- journey-returning-to-nature.jpg: Lukas Mann, https://unsplash.com/photos/d-CvnGwwJts
 - journey-finding-meaning.jpg: Marlon Reyes, https://unsplash.com/photos/x4KfbUHKI_M
-- journey-who-am-i.jpg: Jeremy Vessey, https://unsplash.com/photos/W7VYL56u2sc
 - category-meditate.jpg: Gian Porsius, https://unsplash.com/photos/ZVXzIuc_4UM
 - category-walks.jpg: Daniel J. Schwarz, https://unsplash.com/photos/iKKN2XW2GKE
 - soundscape-night.jpg: Thomas K, https://unsplash.com/photos/YJSSnDVn1mE
 - soundscape-forest.jpg: Eugene Chystiakov, https://unsplash.com/photos/ni_GUFTZsPM
-- journey-art-of-wonder.jpg: Wenhao Ruan, https://unsplash.com/photos/VY_ZjX1wMA0
-- category-soundscapes.jpg: Satyam Pathak, https://unsplash.com/photos/WI5e-s1ky0Y
-- category-groups.jpg: Kevin Wolf, https://unsplash.com/photos/gXNpIugknlA
 - soundscape-rain.jpg: Max Bender, https://unsplash.com/photos/1YHXFeOYpN0
 - soundscape-ocean.jpg: Karla Hernandez, https://unsplash.com/photos/De8aPl0lqJM
 - empty-1.jpg: Kevin Mueller, https://unsplash.com/photos/gGUiw8GNIFE

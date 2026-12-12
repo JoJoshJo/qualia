@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -19,29 +17,27 @@ class QualiaPill extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       selected: active,
+      // Flat glass: many pills show at once, so no blur (see Glass).
       child: ClipRRect(
         borderRadius: shape,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                borderRadius: shape,
-                gradient: active ? c.gold : null,
-                color: active ? null : c.glassFill,
-                border: Border.all(color: active ? Colors.transparent : c.glassBorder),
-              ),
-              child: Text(
-                label,
-                style: AppText.body(
-                  size: 12,
-                  weight: active ? FontWeight.w500 : FontWeight.w400,
-                  color: active ? c.onAccent : c.textSecondary,
-                ),
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: shape,
+              gradient: active ? c.gold : null,
+              color: active ? null : c.glassFill,
+              border: Border.all(color: active ? Colors.transparent : c.glassBorder),
+            ),
+            child: Text(
+              label,
+              style: AppText.body(
+                size: 12,
+                weight: active ? FontWeight.w500 : FontWeight.w400,
+                color: active ? c.onAccent : c.textSecondary,
               ),
             ),
           ),

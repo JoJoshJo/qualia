@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frosted_sheet.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/router/routes.dart';
@@ -15,6 +16,7 @@ import '../../player/state/sleep_timer_controller.dart';
 import '../data/plan_generator.dart';
 import '../data/plan_models.dart';
 import '../data/plan_progress.dart';
+import '../../audio/data/audio_repository.dart';
 import '../state/plan_controller.dart';
 import 'plan_widgets.dart';
 
@@ -138,12 +140,11 @@ class _MyPlanPageState extends ConsumerState<MyPlanPage> {
       const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][w];
 
   Future<void> _swap(Plan plan, int weekday, int index, PlanActivity current) async {
-    final options = PlanGenerator.swapOptions(current, audio: ref.read(planAudioProvider));
-    final picked = await showModalBottomSheet<PlanActivity>(
+    final options = PlanGenerator.swapOptions(current, audio: await ref.read(audioPostsProvider.future));
+    if (!mounted) return;
+    final picked = await showFrostedSheet<PlanActivity>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: context.colors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (context) => _SwapSheet(current: current, options: options),
     );
     if (picked != null) await ref.read(planProvider.notifier).swap(weekday, index, picked);
@@ -355,7 +356,9 @@ class ReminderCard extends ConsumerWidget {
             ),
           ),
           Divider(height: 1, color: c.glassBorder),
-          InkWell(
+          Semantics(
+            button: true,
+            child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () async {
               final picked = await showTimePicker(
@@ -378,6 +381,7 @@ class ReminderCard extends ConsumerWidget {
                 ],
               ),
             ),
+          ),
           ),
         ],
       ),

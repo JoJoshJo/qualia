@@ -1,4 +1,4 @@
-package com.qualia.qualia
+package com.qualiaexperience.app
 
 import com.ryanheise.audioservice.AudioServiceActivity
 

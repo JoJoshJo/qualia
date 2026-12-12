@@ -5,6 +5,7 @@ import '../motion/hero_cover.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
 import '../theme/app_theme.dart';
+import 'frost.dart';
 
 /// Cover photo with a dark gradient at the bottom for text.
 /// With [heroTag], the photo grows into the detail page.
@@ -19,6 +20,7 @@ class PhotoCard extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.heroTag,
+    this.pills = const [],
   });
 
   /// Asset or phone file; null shows a gold blob.
@@ -30,6 +32,9 @@ class PhotoCard extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final Object? heroTag;
+
+  /// Small frosted facts on the photo, top left (e.g. category, length).
+  final List<String> pills;
 
   static const _radius = BorderRadius.all(Radius.circular(24));
 
@@ -87,6 +92,25 @@ class PhotoCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (pills.isNotEmpty)
+              Positioned(
+                left: 14,
+                top: 14,
+                right: 14,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final p in pills)
+                      Frost.onPhoto(
+                        child: Text(
+                          p,
+                          style: AppText.body(size: 11, weight: FontWeight.w500, color: AppColors.onPhoto),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             Material(
               type: MaterialType.transparency,
               child: InkWell(onTap: onTap, borderRadius: _radius),

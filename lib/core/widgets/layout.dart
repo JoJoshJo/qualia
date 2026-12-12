@@ -6,29 +6,33 @@ import '../motion/stagger.dart';
 import '../theme/app_theme.dart';
 import 'glass_bottom_nav.dart';
 import 'glass_card.dart';
+import 'frost_header.dart';
 import 'glass_icon_button.dart';
 import 'qualia_background.dart';
 
-/// Scrolling page for a tab: safe area on top, room for the floating nav at
-/// the bottom, and a staggered entrance for each child.
+/// Scrolling page for a tab: room for the status bar on top (a frosted
+/// header fades in there on scroll), room for the floating nav at the
+/// bottom, and a staggered entrance for each child.
 class TabScrollView extends StatelessWidget {
-  const TabScrollView({super.key, required this.children, this.gap = 22});
+  const TabScrollView({super.key, required this.children, this.gap = 22, this.title});
 
   final List<Widget> children;
   final double gap;
 
+  /// Shown in the frosted header once the page scrolls.
+  final String? title;
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
+    return FrostHeaderScope(
+      title: title,
       child: StaggerScope(
         child: ListView(
           padding: EdgeInsets.fromLTRB(
             20,
-            16,
+            MediaQuery.paddingOf(context).top + 16,
             20,
-            GlassBottomNav.barHeight + GlassBottomNav.margin * 2 +
-                MediaQuery.paddingOf(context).bottom,
+            GlassBottomNav.barHeight + GlassBottomNav.margin * 2 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             for (final (i, child) in children.indexed)
@@ -55,7 +59,11 @@ class DetailScaffold extends StatelessWidget {
     this.bottomBar,
     this.bottomBarHeight = _barHeight,
     this.onRefresh,
+    this.title,
   });
+
+  /// Shown in the frosted header once the page scrolls.
+  final String? title;
 
   /// Room the pinned [bottomBar] needs (a 52 px button by default).
   final double bottomBarHeight;
@@ -110,59 +118,64 @@ class DetailScaffold extends StatelessWidget {
         backgroundColor: Colors.transparent,
         body: Stack(
           children: [
-            StaggerScope(
-              child: _refreshable(ListView(
-                physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(
-                  bottom: bar == null ? 40 + bottom : _fade + bottomBarHeight + _barBottomGap + bottom + 16,
-                ),
-                children: [
-                  if (header != null && fullBleedHeader)
-                    SizedBox(
-                      height: headerHeight + top,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          header!,
-                          // Fade into the page (outside the Hero, so it doesn't fly).
-                          // Top stays dark over the photo (back button contrast),
-                          // the bottom fades into the page colour of either mode.
-                          IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    const Color(0x661B2A41),
-                                    const Color(0x001B2A41),
-                                    context.colors.base.withValues(alpha: 0),
-                                    context.colors.base.withValues(alpha: 0.96),
-                                  ],
-                                  stops: [0, 0.25, 0.55, 1],
+            FrostHeaderScope(
+              title: title,
+              barHeight: 60,
+              // Over a full-bleed photo, only once the photo is mostly gone.
+              startAt: header != null && fullBleedHeader ? headerHeight - 110 : 4,
+              child: StaggerScope(
+                child: _refreshable(
+                  ListView(
+                    physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.only(
+                      bottom: bar == null ? 40 + bottom : _fade + bottomBarHeight + _barBottomGap + bottom + 16,
+                    ),
+                    children: [
+                      if (header != null && fullBleedHeader)
+                        SizedBox(
+                          height: headerHeight + top,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              header!,
+                              // Fade into the page (outside the Hero, so it doesn't fly).
+                              // Top stays dark over the photo (back button contrast),
+                              // the bottom fades into the page colour of either mode.
+                              IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        const Color(0x661B2A41),
+                                        const Color(0x001B2A41),
+                                        context.colors.base.withValues(alpha: 0),
+                                        context.colors.base.withValues(alpha: 0.96),
+                                      ],
+                                      stops: [0, 0.25, 0.55, 1],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        )
+                      else if (header != null)
+                        Padding(
+                          padding: EdgeInsets.only(top: top + 68, bottom: 8),
+                          child: Center(child: header),
+                        )
+                      else
+                        SizedBox(height: top + 68),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: content),
                       ),
-                    )
-                  else if (header != null)
-                    Padding(
-                      padding: EdgeInsets.only(top: top + 68, bottom: 8),
-                      child: Center(child: header),
-                    )
-                  else
-                    SizedBox(height: top + 68),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: content,
-                    ),
+                    ],
                   ),
-                ],
-              )),
+                ),
+              ),
             ),
             if (bar != null)
               Positioned(
@@ -191,21 +204,14 @@ class DetailScaffold extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(22, _fade, 22, _barBottomGap + bottom),
-                      child: bar,
-                    ),
+                    Padding(padding: EdgeInsets.fromLTRB(22, _fade, 22, _barBottomGap + bottom), child: bar),
                   ],
                 ),
               ),
             Positioned(
               left: 16,
               top: top + 8,
-              child: GlassIconButton(
-                icon: Icons.arrow_back_rounded,
-                tooltip: 'Back',
-                onPressed: () => context.pop(),
-              ),
+              child: GlassIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Back', onPressed: () => context.pop()),
             ),
           ],
         ),
@@ -247,10 +253,11 @@ class AsyncSlot<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (value) {
       AsyncData(:final value) => builder(value),
-      AsyncError(:final error) => GlassCard(
-          child: Text('Couldn\'t load this: $error', style: AppText.sub(context)),
-        ),
-      _ => GlassCard(padding: EdgeInsets.zero, child: SizedBox(height: height)),
+      AsyncError(:final error) => GlassCard(child: Text('Couldn\'t load this: $error', style: AppText.sub(context))),
+      _ => GlassCard(
+        padding: EdgeInsets.zero,
+        child: SizedBox(height: height),
+      ),
     };
   }
 }
@@ -274,10 +281,4 @@ class ComingSoonNote extends StatelessWidget {
       ),
     );
   }
-}
-
-void showComingSoon(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
 }

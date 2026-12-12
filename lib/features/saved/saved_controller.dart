@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/prefs.dart';
+import '../../core/storage/safe_json.dart';
 import '../player/state/sleep_timer_controller.dart' show clockProvider;
 
 enum SavedKind { episode, audio }
@@ -31,9 +32,9 @@ class SavedController extends Notifier<List<SavedItem>> {
 
   @override
   List<SavedItem> build() {
-    final raw = ref.watch(sharedPreferencesProvider).getString(key);
-    if (raw == null) return const [];
-    return [for (final j in jsonDecode(raw) as List) SavedItem.fromJson((j as Map).cast<String, Object?>())];
+    // Bad entries are dropped; unreadable data reads as nothing saved.
+    final raw = SafeJson.string(ref.watch(sharedPreferencesProvider), key);
+    return SafeJson.list(raw, SavedItem.fromJson) ?? const [];
   }
 
   bool isSaved(SavedKind kind, String id) => state.any((s) => s.kind == kind && s.id == id);

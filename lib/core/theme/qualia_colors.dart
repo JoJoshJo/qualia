@@ -31,6 +31,9 @@ class QualiaColors extends ThemeExtension<QualiaColors> {
     required this.glass,
     required this.glassShadow,
     required this.navTint,
+    required this.frost,
+    required this.frostSolid,
+    required this.warning,
   });
 
   final Brightness brightness;
@@ -75,6 +78,31 @@ class QualiaColors extends ThemeExtension<QualiaColors> {
 
   /// Extra tint under the floating nav bar's blur.
   final Color navTint;
+
+  /// Frosted surfaces (sheets, headers, player panel, search): the tint
+  /// over a real blur. Strong enough that text keeps its contrast whatever
+  /// is behind.
+  final Color frost;
+
+  /// The same surface without blur (reduce motion, high contrast, or blur
+  /// switched off): nearly opaque instead.
+  final Color frostSolid;
+
+  /// Needs attention soon (a report waiting more than 12 hours).
+  final Color warning;
+
+  /// Small frosted pills on photos: always dark, in both modes, because the
+  /// text on photos is light.
+  static const frostPhoto = Color(0x611B2A41);
+  static const frostPhotoSolid = Color(0xC71B2A41);
+
+  /// Behind the blob when an image is missing: navy in both modes, so the
+  /// gold blob reads the same everywhere.
+  static const placeholderCover = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF22344F), Color(0xFF121D2E)],
+  );
 
   bool get isDark => brightness == Brightness.dark;
 
@@ -124,6 +152,9 @@ class QualiaColors extends ThemeExtension<QualiaColors> {
     ),
     glassShadow: [BoxShadow(color: Color(0x00000000), blurRadius: 24, offset: Offset(0, 8))],
     navTint: Color(0x331B2A41),
+    frost: Color(0xA61E2E45),
+    frostSolid: Color(0xF5223450),
+    warning: Color(0xFFE3A03C),
   );
 
   static const light = QualiaColors(
@@ -172,6 +203,9 @@ class QualiaColors extends ThemeExtension<QualiaColors> {
     ),
     glassShadow: [BoxShadow(color: Color(0x141B2A41), blurRadius: 24, offset: Offset(0, 8))],
     navTint: Color(0x1AFFFFFF),
+    frost: Color(0xBDFBF8F2),
+    frostSolid: Color(0xF7FBF8F2),
+    warning: Color(0xFFE3A03C),
   );
 
   @override
@@ -204,6 +238,9 @@ class QualiaColors extends ThemeExtension<QualiaColors> {
       glass: LinearGradient.lerp(glass, other.glass, t)!,
       glassShadow: BoxShadow.lerpList(glassShadow, other.glassShadow, t)!,
       navTint: c(navTint, other.navTint),
+      frost: c(frost, other.frost),
+      frostSolid: c(frostSolid, other.frostSolid),
+      warning: c(warning, other.warning),
     );
   }
 }

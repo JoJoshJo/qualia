@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Qualia uses your photo library so you can choose a profile photo.</string>
+	<string>Qualia uses your photo library so you can choose a profile photo, and so admins can add cover images to audio and books.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

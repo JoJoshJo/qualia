@@ -304,13 +304,17 @@ void main() {
 
     testWidgets('mixer page refuses a 4th sound with a message', (t) async {
       final audio = FakeAudioBackend();
-      await pumpSignedInApp(t, audio: audio);
+      // Static row (reduce motion): the drifting one is covered in
+      // carousel_test.dart.
+      await pumpSignedInApp(t, audio: audio, reduceMotion: true);
       final c = ProviderScope.containerOf(t.element(find.byType(Navigator).first));
       c.read(routerProvider).go('/sounds');
       await t.pump();
       await t.pump(const Duration(seconds: 1));
 
       for (final name in ['Rain', 'Ocean', 'Forest']) {
+        await t.ensureVisible(find.bySemanticsLabel('$name sound'));
+        await t.pump();
         await t.tap(find.bySemanticsLabel('$name sound'));
         await t.pump();
       }

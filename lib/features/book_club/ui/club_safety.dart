@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/frosted_sheet.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/qualia_avatar.dart';
@@ -15,12 +16,11 @@ import '../state/club_local.dart';
 /// Shown after any report (Apple guideline 1.2).
 const reportThanks = 'Thanks. We review reports within 24 hours.';
 
-Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) => showFrostedSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      handle: false,
       builder: (context) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: SafeArea(top: false, child: builder(context)),

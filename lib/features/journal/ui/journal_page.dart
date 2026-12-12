@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/frost.dart';
 import '../../../core/format.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -30,6 +31,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final all = ref.watch(journalProvider);
     final shown = JournalController.search(all, _query);
     return DetailScaffold(
+      title: 'Journal',
       bottomBar: GoldButton(
         label: 'New entry',
         icon: Icons.edit_note_rounded,
@@ -54,17 +56,9 @@ class _JournalPageState extends ConsumerState<JournalPage> {
         if (all.isEmpty)
           const _Empty()
         else ...[
-          TextField(
+          FrostSearchField(
+            hint: 'Search your journal',
             onChanged: (q) => setState(() => _query = q),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Search your journal',
-              prefixIcon: Icon(Icons.search_rounded, color: c.textSecondary),
-              filled: true,
-              fillColor: c.glassFill,
-              isDense: true,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-            ),
           ),
           if (shown.isEmpty)
             Text('Nothing matches "${_query.trim()}".', style: AppText.sub(context, size: 14))
@@ -131,7 +125,7 @@ class _Empty extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(24),
-          child: AspectRatio(aspectRatio: 4 / 3, child: Image.asset(Photos.empty2, fit: BoxFit.cover)),
+          child: AspectRatio(aspectRatio: 4 / 3, child: Image.asset(Photos.empty2, fit: BoxFit.cover, excludeFromSemantics: true)),
         ),
         const SizedBox(height: 18),
         Text(
