@@ -38,6 +38,18 @@ abstract final class Routes {
   static const saved = '/saved';
   static const notifications = '/notifications';
   static String about(String doc) => '/about/$doc';
+
+  // Admin (moderators see reports, members and the log).
+  static const admin = '/admin';
+  static const adminAudio = '/admin/audio';
+  static const adminAudioEdit = '/admin/audio/edit';
+  static const adminThreads = '/admin/threads';
+  static const adminBook = '/admin/book';
+  static const adminVotes = '/admin/votes';
+  static const adminRecs = '/admin/recommendations';
+  static const adminReports = '/admin/reports';
+  static const adminMembers = '/admin/members';
+  static const adminLog = '/admin/log';
   static const player = '/player';
 
   static const authRoutes = {welcome, signUp, logIn};

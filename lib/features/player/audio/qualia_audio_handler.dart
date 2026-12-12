@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/media.dart';
 import '../data/playable.dart';
 import 'audio_backend.dart';
 
@@ -89,7 +90,11 @@ class QualiaAudioHandler extends BaseAudioHandler with SeekHandler implements Au
       artUri: await _artUri(track.artAsset),
     ));
     await _voice.setSpeed(1);
-    await _voice.setAsset(track.audioAsset, initialPosition: start);
+    if (isAssetPath(track.audioAsset)) {
+      await _voice.setAsset(track.audioAsset, initialPosition: start);
+    } else {
+      await _voice.setFilePath(track.audioAsset, initialPosition: start);
+    }
     await _voice.setVolume(_master);
     _publish();
   }
@@ -308,6 +313,7 @@ class QualiaAudioHandler extends BaseAudioHandler with SeekHandler implements Au
   /// the cache once.
   Future<Uri?> _artUri(String? asset) async {
     if (asset == null) return null;
+    if (!isAssetPath(asset)) return Uri.file(asset);
     try {
       final dir = await getApplicationCacheDirectory();
       final file = File('${dir.path}/art/${asset.split('/').last}');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/media.dart';
 import '../../saved/saved_controller.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
@@ -29,7 +30,7 @@ class AudioDetailPage extends ConsumerWidget {
       header: HeroCover(
         tag: HeroTags.audio(post.id),
         borderRadius: BorderRadius.zero,
-        child: Image.asset(post.coverAsset, fit: BoxFit.cover),
+        child: CoverImage(post.coverAsset),
       ),
       children: [
         Align(

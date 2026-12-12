@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../mock/mock_book_club.dart';
 import '../../player/state/sleep_timer_controller.dart' show clockProvider;
+import '../../admin/state/admin_controller.dart';
 import '../state/club_local.dart';
 import 'book_club_models.dart';
 import 'club_rules.dart';
@@ -55,25 +56,32 @@ final bookClubRepositoryProvider = Provider<BookClubRepository>(
   (ref) => MockBookClubRepository(now: ref.watch(clockProvider)),
 );
 
-final clubMonthProvider = FutureProvider<ClubMonth>(
-  (ref) => ref.watch(bookClubRepositoryProvider).getCurrentMonth(),
-);
+/// This month's book: set in the admin, or the repository's.
+final clubMonthProvider = FutureProvider<ClubMonth>((ref) async {
+  final set = ref.watch(adminProvider.select((a) => a.month));
+  return set ?? await ref.watch(bookClubRepositoryProvider).getCurrentMonth();
+});
 
-final threadsProvider = FutureProvider<List<ClubThread>>(
-  (ref) => ref.watch(bookClubRepositoryProvider).getThreads(),
-);
+/// Threads with the admin's new threads, deletions and pin/lock changes.
+final threadsProvider = FutureProvider<List<ClubThread>>((ref) async {
+  final admin = ref.watch(adminProvider);
+  return admin.applyThreads(await ref.watch(bookClubRepositoryProvider).getThreads());
+});
 
 final threadProvider = FutureProvider.family<ClubThread?, String>(
-  (ref, id) => ref.watch(bookClubRepositoryProvider).getThread(id),
+  (ref, id) async => (await ref.watch(threadsProvider.future)).where((t) => t.id == id).firstOrNull,
 );
 
 final threadPostsProvider = FutureProvider.family<List<ThreadPost>, String>(
   (ref, id) => ref.watch(bookClubRepositoryProvider).getPosts(id),
 );
 
-final activePollProvider = FutureProvider<BookPoll?>(
-  (ref) => ref.watch(bookClubRepositoryProvider).getActivePoll(),
-);
+/// The vote: opened or closed in the admin, or the repository's.
+final activePollProvider = FutureProvider<BookPoll?>((ref) async {
+  final admin = ref.watch(adminProvider);
+  if (admin.pollSet) return admin.poll;
+  return ref.watch(bookClubRepositoryProvider).getActivePoll();
+});
 
 final bookProvider = FutureProvider.family<Book?, String>(
   (ref, id) => ref.watch(bookClubRepositoryProvider).getBook(id),
@@ -83,8 +91,12 @@ final bookProvider = FutureProvider.family<Book?, String>(
 /// blocked members hidden, their own like counted.
 final threadViewProvider = Provider.family<AsyncValue<List<ThreadPost>>, String>((ref, id) {
   final local = ref.watch(clubLocalProvider);
+  final removed = ref.watch(adminProvider.select((a) => a.removedPosts));
   return ref.watch(threadPostsProvider(id)).whenData((posts) {
-    final all = [...posts, for (final p in local.myPosts) if (p.threadId == id) p];
+    final all = [
+      for (final p in [...posts, for (final p in local.myPosts) if (p.threadId == id) p])
+        removed.contains(p.id) ? p.tombstone(removed: true) : p,
+    ];
     return [
       for (final p in ClubRules.visible(all, local.blocked.keys.toSet()))
         local.liked.contains(p.id) ? p.copyWith(likes: p.likes + 1) : p,

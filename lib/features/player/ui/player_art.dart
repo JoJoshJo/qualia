@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/media.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/widgets/gold_blob.dart';
 import '../data/playable.dart';
@@ -42,7 +43,7 @@ class PlayerArt extends StatelessWidget {
       child: HeroCover(
         tag: heroTag,
         borderRadius: BorderRadius.circular(radius),
-        child: Image.asset(art, fit: BoxFit.cover),
+        child: CoverImage(art),
       ),
     );
   }

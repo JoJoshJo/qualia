@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/ui/admin_audio_pages.dart';
+import '../../features/admin/ui/admin_club_pages.dart';
+import '../../features/admin/ui/admin_hub_page.dart';
+import '../../features/admin/ui/moderation_pages.dart';
 import '../../features/audio/data/audio_post.dart';
 import '../../features/auth/data/session.dart';
 import '../../features/auth/ui/email_auth_screen.dart';
@@ -149,6 +153,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       _detail(Routes.editProfile, (_) => const EditProfilePage()),
       _detail(Routes.saved, (_) => const SavedPage()),
       _detail(Routes.notifications, (_) => const NotificationsPage()),
+      _detail(Routes.admin, (_) => const AdminHubPage()),
+      _detail(Routes.adminAudio, (_) => const AdminAudioPage()),
+      _detail(Routes.adminAudioEdit, (s) => AdminAudioEditPage(id: s.extra as String?)),
+      _detail(Routes.adminThreads, (_) => const AdminThreadsPage()),
+      _detail(Routes.adminBook, (_) => const AdminBookPage()),
+      _detail(Routes.adminVotes, (_) => const AdminVotesPage()),
+      _detail(Routes.adminRecs, (_) => const AdminRecsPage()),
+      _detail(Routes.adminReports, (_) => const ReportsPage()),
+      _detail(Routes.adminMembers, (_) => const MembersPage()),
+      _detail(Routes.adminLog, (_) => const ModLogPage()),
       _detail('/about/:doc', (s) => AboutPage(doc: AboutDoc.byName(s.pathParameters['doc']!) ?? AboutDoc.terms)),
       GoRoute(
         path: Routes.player,

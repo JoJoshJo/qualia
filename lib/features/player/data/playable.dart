@@ -15,6 +15,7 @@ class Playable {
     this.artAsset,
     this.durationHint,
     this.showBlob = false,
+    this.counts = true,
   });
 
   factory Playable.episode(Episode e) => Playable(
@@ -56,6 +57,22 @@ class Playable {
   /// From the feed / database; the player's own duration wins once loaded.
   final Duration? durationHint;
   final bool showBlob;
+
+  /// False for an admin preview: not logged as practice, no finish sheet,
+  /// position not saved.
+  final bool counts;
+
+  /// An admin listening to a post before (or after) publishing it.
+  factory Playable.preview(AudioPost p) => Playable(
+        id: 'preview:${p.id}',
+        kind: PlayableKind.audio,
+        title: p.title,
+        subtitle: 'Preview',
+        audioAsset: p.audioAsset,
+        artAsset: p.coverAsset,
+        durationHint: Duration(seconds: p.durationSec),
+        counts: false,
+      );
 
   /// Unique across kinds; used for saved positions.
   String get key => '${kind.name}:$id';

@@ -186,3 +186,48 @@ BookPoll mockActivePoll(DateTime now) {
     closesAt: next.subtract(const Duration(days: 3)),
   );
 }
+
+/// Reports from other members, for the moderation queue (hours before now).
+List<QueuedReport> mockReports(DateTime now) => [
+      QueuedReport(
+        id: 'rep-1',
+        reporter: mockPriya,
+        target: ReportTarget.post,
+        targetId: 'o4',
+        reason: ReportReason.spam,
+        details: 'Feels like an advert.',
+        createdAt: now.subtract(const Duration(hours: 3)),
+      ),
+      QueuedReport(
+        id: 'rep-2',
+        reporter: mockMaya,
+        target: ReportTarget.profile,
+        targetId: 'u-leo',
+        reason: ReportReason.harassment,
+        details: 'Unkind replies to me in two threads.',
+        createdAt: now.subtract(const Duration(hours: 14)),
+      ),
+      QueuedReport(
+        id: 'rep-3',
+        reporter: mockAisha,
+        target: ReportTarget.post,
+        targetId: 'o1-r7',
+        reason: ReportReason.inappropriate,
+        details: '',
+        createdAt: now.subtract(const Duration(hours: 27)),
+      ),
+    ];
+
+/// Book ideas members sent with "Recommend a book".
+final mockRecommendations = <(String id, ClubMember from, BookRecommendation rec)>[
+  ('rec-maya', mockMaya,
+      BookRecommendation(title: 'Four Thousand Weeks', author: 'Oliver Burkeman',
+          reason: 'Gentle and funny about time. Would pair well with the breathing.',
+          createdAt: DateTime(2026, 12, 3, 20))),
+  ('rec-tom', mockTom,
+      BookRecommendation(title: 'The Untethered Soul', author: 'Michael A. Singer',
+          reason: '', createdAt: DateTime(2026, 12, 6, 9))),
+  ('rec-priya', mockPriya,
+      BookRecommendation(title: 'Waking Up', author: 'Sam Harris',
+          reason: 'Follows on nicely from Being You.', createdAt: DateTime(2026, 12, 9, 17))),
+];

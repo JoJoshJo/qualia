@@ -9,6 +9,10 @@ import '../../../core/widgets/glass_bottom_nav.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/qualia_avatar.dart';
 import '../../../core/widgets/qualia_pill.dart';
+import '../../admin/data/roles.dart';
+import '../../admin/state/admin_controller.dart';
+import '../../admin/ui/admin_hub_page.dart';
+import '../../admin/ui/moderation_pages.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/data/session.dart';
 import '../../book_club/state/club_local.dart';
@@ -28,6 +32,7 @@ class ProfileScreen extends ConsumerWidget {
     final blockedCount = ref.watch(clubLocalProvider.select((s) => s.blocked.length));
     final savedCount = ref.watch(savedProvider.select((s) => s.length));
     final session = ref.watch(sessionProvider);
+    final role = ref.watch(currentRoleProvider);
     final profile = session.profile;
     final user = session.user;
     if (profile == null || user == null) return const SizedBox.shrink();
@@ -93,6 +98,10 @@ class ProfileScreen extends ConsumerWidget {
                 detail: savedCount > 0 ? '$savedCount' : null,
                 onTap: () => context.push(Routes.saved),
               ),
+              if (role.atLeast(UserRole.moderator)) ...[
+                gap(),
+                _AdminRow(role: role),
+              ],
               section('Interests'),
               Wrap(
                 spacing: 6,
@@ -158,6 +167,7 @@ class ProfileScreen extends ConsumerWidget {
                   onTap: () => context.push(Routes.about(doc.name)),
                 ),
               ],
+              const VersionTapper(),
               section('Account'),
               GlassCard(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -231,6 +241,41 @@ class SettingsRow extends StatelessWidget {
             child: Text(label, style: AppText.body(weight: FontWeight.w500, color: danger ? c.error : null)),
           ),
           if (detail != null) Text(detail!, style: AppText.sub(context)),
+          const SizedBox(width: 4),
+          Icon(Icons.chevron_right_rounded, color: c.textSecondary),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gold shield row, moderators and admins only.
+class _AdminRow extends ConsumerWidget {
+  const _AdminRow({required this.role});
+
+  final UserRole role;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final open = ref.watch(openReportCountProvider);
+    return GlassCard(
+      key: const ValueKey('profile-admin'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      borderColor: c.highlightBorder,
+      onTap: () => context.push(Routes.admin),
+      child: Row(
+        children: [
+          ShaderMask(
+            shaderCallback: (r) => c.gold.createShader(r),
+            child: const Icon(Icons.shield_rounded, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(role == UserRole.admin ? 'Admin' : 'Moderation',
+                style: AppText.body(weight: FontWeight.w500)),
+          ),
+          if (open > 0) Text('$open open', style: AppText.body(size: 13, color: c.accent)),
           const SizedBox(width: 4),
           Icon(Icons.chevron_right_rounded, color: c.textSecondary),
         ],

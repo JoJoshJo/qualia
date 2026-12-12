@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../media.dart';
 import '../motion/hero_cover.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
@@ -20,7 +21,8 @@ class PhotoCard extends StatelessWidget {
     this.heroTag,
   });
 
-  final String imageAsset;
+  /// Asset or phone file; null shows a gold blob.
+  final String? imageAsset;
   final String title;
   final String? eyebrow;
   final String? subtitle;
@@ -33,7 +35,7 @@ class PhotoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = Image.asset(imageAsset, fit: BoxFit.cover);
+    final image = CoverImage(imageAsset);
     return Semantics(
       button: onTap != null,
       label: title,

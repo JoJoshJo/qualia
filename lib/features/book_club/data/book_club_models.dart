@@ -6,8 +6,12 @@ library;
 class BookLink {
   const BookLink(this.label, this.url);
 
+  factory BookLink.fromJson(Map<String, Object?> j) => BookLink(j['label']! as String, j['url']! as String);
+
   final String label;
   final String url;
+
+  Map<String, Object?> toJson() => {'label': label, 'url': url};
 }
 
 /// Mirrors `books`. Covers are drawn in-app until real cover images exist.
@@ -20,7 +24,19 @@ class Book {
     required this.whereToGet,
     this.links = const [],
     this.coverStyle = 0,
+    this.coverPath,
   });
+
+  factory Book.fromJson(Map<String, Object?> j) => Book(
+        id: j['id']! as String,
+        title: j['title']! as String,
+        author: j['author']! as String,
+        description: (j['description'] as String?) ?? '',
+        whereToGet: (j['whereToGet'] as String?) ?? '',
+        links: [for (final l in (j['links'] as List?) ?? const []) BookLink.fromJson((l as Map).cast())],
+        coverStyle: (j['coverStyle'] as int?) ?? 0,
+        coverPath: j['coverPath'] as String?,
+      );
 
   final String id;
   final String title;
@@ -35,6 +51,20 @@ class Book {
 
   /// Picks one of the drawn cover palettes.
   final int coverStyle;
+
+  /// A cover photo (asset or phone file); drawn cover when null.
+  final String? coverPath;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'title': title,
+        'author': author,
+        'description': description,
+        'whereToGet': whereToGet,
+        'links': [for (final l in links) l.toJson()],
+        'coverStyle': coverStyle,
+        'coverPath': coverPath,
+      };
 }
 
 /// Mirrors `club_months`, plus the month's reading schedule.
@@ -85,6 +115,18 @@ class ClubThread {
     this.bookId,
   });
 
+  factory ClubThread.fromJson(Map<String, Object?> j) => ClubThread(
+        id: j['id']! as String,
+        title: j['title']! as String,
+        body: j['body']! as String,
+        author: ClubMember(id: j['authorId']! as String, name: j['authorName']! as String, isAdmin: true),
+        createdAt: DateTime.parse(j['createdAt']! as String),
+        isPinned: (j['isPinned'] as bool?) ?? false,
+        isOpenDiscussion: (j['isOpenDiscussion'] as bool?) ?? false,
+        isLocked: (j['isLocked'] as bool?) ?? false,
+        bookId: j['bookId'] as String?,
+      );
+
   final String id;
   final String title;
 
@@ -99,6 +141,31 @@ class ClubThread {
 
   /// In a locked thread nobody posts.
   bool get canPost => !isLocked;
+
+  ClubThread copyWith({bool? isPinned, bool? isLocked}) => ClubThread(
+        id: id,
+        title: title,
+        body: body,
+        author: author,
+        createdAt: createdAt,
+        isPinned: isPinned ?? this.isPinned,
+        isOpenDiscussion: isOpenDiscussion,
+        isLocked: isLocked ?? this.isLocked,
+        bookId: bookId,
+      );
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'title': title,
+        'body': body,
+        'authorId': author.id,
+        'authorName': author.name,
+        'createdAt': createdAt.toIso8601String(),
+        'isPinned': isPinned,
+        'isOpenDiscussion': isOpenDiscussion,
+        'isLocked': isLocked,
+        'bookId': bookId,
+      };
 }
 
 /// Mirrors `posts`. [parentId] makes it a reply (one level deep).
@@ -114,6 +181,7 @@ class ThreadPost {
     this.spoiler = false,
     this.editedAt,
     this.deleted = false,
+    this.removed = false,
   });
 
   factory ThreadPost.fromJson(Map<String, Object?> j) => ThreadPost(
@@ -145,6 +213,9 @@ class ThreadPost {
   /// other members replied to it. Body is cleared.
   final bool deleted;
 
+  /// Removed by a moderator (always with [deleted]).
+  final bool removed;
+
   bool get isReply => parentId != null;
   bool get edited => editedAt != null;
 
@@ -162,7 +233,7 @@ class ThreadPost {
       );
 
   /// The placeholder left behind: no text, no likes, not a spoiler.
-  ThreadPost tombstone() => ThreadPost(
+  ThreadPost tombstone({bool removed = false}) => ThreadPost(
         id: id,
         threadId: threadId,
         author: author,
@@ -170,6 +241,7 @@ class ThreadPost {
         postedAt: postedAt,
         parentId: parentId,
         deleted: true,
+        removed: removed,
       );
 
   Map<String, Object?> toJson() => {
@@ -196,6 +268,24 @@ class BookPoll {
     required this.votes,
     required this.closesAt,
   });
+
+  factory BookPoll.fromJson(Map<String, Object?> j) => BookPoll(
+        id: j['id']! as String,
+        title: j['title']! as String,
+        options: [for (final b in j['options']! as List) Book.fromJson((b as Map).cast())],
+        votes: (j['votes']! as Map).cast<String, int>(),
+        closesAt: DateTime.parse(j['closesAt']! as String),
+      );
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'title': title,
+        'options': [for (final b in options) b.toJson()],
+        'votes': votes,
+        'closesAt': closesAt.toIso8601String(),
+      };
+
+  BookPoll closedAt(DateTime at) => BookPoll(id: id, title: title, options: options, votes: votes, closesAt: at);
 
   final String id;
   final String title;
@@ -284,4 +374,25 @@ class BookRecommendation {
         'reason': reason,
         'createdAt': createdAt.toIso8601String(),
       };
+}
+
+/// A report as moderators see it in the queue: who sent it, about what.
+class QueuedReport {
+  const QueuedReport({
+    required this.id,
+    required this.reporter,
+    required this.target,
+    required this.targetId,
+    required this.reason,
+    required this.details,
+    required this.createdAt,
+  });
+
+  final String id;
+  final ClubMember reporter;
+  final ReportTarget target;
+  final String targetId;
+  final ReportReason reason;
+  final String details;
+  final DateTime createdAt;
 }

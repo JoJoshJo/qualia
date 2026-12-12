@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/media.dart';
 import '../../../core/format.dart';
 import '../../../core/motion/hero_cover.dart';
 import '../../../core/router/routes.dart';
@@ -58,7 +59,7 @@ class AudioRow extends StatelessWidget {
             child: HeroCover(
               tag: HeroTags.audio(post.id),
               borderRadius: BorderRadius.circular(14),
-              child: Image.asset(post.coverAsset, fit: BoxFit.cover),
+              child: CoverImage(post.coverAsset),
             ),
           ),
           const SizedBox(width: 12),

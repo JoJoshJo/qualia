@@ -100,3 +100,12 @@ Done: 1. Setup, theme, shell. 2. Login + onboarding (mock).
 - Playful breathing/login animation ("out of the ordinary")
 - App icon version of the logo
 - Get the RSS feed from Stan (creators.spotify.com → Settings → Availability → RSS Distribution); use a podcast-only email since enabling the feed makes the email public
+
+## 9. Pre-launch checklist (do not ship without)
+- [ ] Remove the developer role switch (Profile → About → tap version 7 times)
+- [ ] Remove assets/audio/sample/sample-voice-breathing.m4a (non-commercial license) and point mock content at real audio
+- [ ] Final Terms of Use + Privacy Policy text (reviewed by someone qualified)
+- [ ] Contact / support email wired in Profile → Contact
+- [ ] Podcast RSS feed from Stan (with a podcast-only email on the feed)
+- [ ] App icon version of the logo
+- [ ] Delete account also deletes the server account (Apple requirement)

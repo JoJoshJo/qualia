@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/gold_button.dart';
 import '../../../core/widgets/qualia_avatar.dart';
+import '../../admin/data/roles.dart';
+import '../../admin/state/admin_controller.dart';
+import '../../admin/ui/admin_common.dart';
 import '../data/book_club_models.dart';
 import '../data/club_rules.dart';
 import '../state/club_local.dart';
@@ -49,12 +52,13 @@ Widget _action(BuildContext context, IconData icon, String label, VoidCallback o
   );
 }
 
-enum _PostAction { edit, delete, reportPost, reportUser, block }
+enum _PostAction { edit, delete, reportPost, reportUser, block, remove }
 
 /// Long-press or ⋯ on a post. Own posts: edit, delete. Others: report the
 /// post, report the member, block them.
 Future<void> showPostActions(BuildContext context, WidgetRef ref, ThreadPost post) async {
   final mine = ref.read(clubLocalProvider.notifier).isMine(post);
+  final mod = ref.read(currentRoleProvider).atLeast(UserRole.moderator);
   final name = post.author.name;
   HapticFeedback.selectionClick();
   final action = await _sheet<_PostAction>(
@@ -76,12 +80,21 @@ Future<void> showPostActions(BuildContext context, WidgetRef ref, ThreadPost pos
             _action(context, Icons.block_rounded, 'Block $name', () => Navigator.pop(context, _PostAction.block),
                 danger: true),
           ],
+          if (mod && !mine)
+            _action(context, Icons.shield_outlined, 'Remove (moderator)',
+                () => Navigator.pop(context, _PostAction.remove), danger: true),
         ],
       ),
     ),
   );
   if (action == null || !context.mounted) return;
   switch (action) {
+    case _PostAction.remove:
+      if (await confirm(context, 'Remove this post?',
+              'It\'s hidden for everyone and logged. Replies from others stay under a placeholder.', 'Remove') &&
+          context.mounted) {
+        await runAdmin(context, () => ref.read(adminProvider.notifier).removePost(post.id), done: 'Post removed.');
+      }
     case _PostAction.edit:
       await showEditPost(context, ref, post);
     case _PostAction.delete:

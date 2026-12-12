@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/media.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/book_club_models.dart';
 
@@ -19,6 +20,10 @@ class BookCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final photo = book.coverPath;
+    if (photo != null) {
+      return AspectRatio(aspectRatio: 2 / 3, child: CoverImage(photo));
+    }
     final colors = _palettes[book.coverStyle % _palettes.length];
     return AspectRatio(
       aspectRatio: 2 / 3,

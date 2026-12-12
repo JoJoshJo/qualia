@@ -56,7 +56,9 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
 
   @override
   Widget build(BuildContext context) {
-    final thread = widget.initial ?? ref.watch(threadProvider(widget.id)).value;
+    // Live first, so pin / lock changes show at once.
+    final thread = ref.watch(threadProvider(widget.id)).value ?? widget.initial;
+    final suspended = ref.watch(mySuspensionProvider);
     if (thread == null) return const DetailScaffold(children: []);
     final posts = ref.watch(threadViewProvider(thread.id));
     final liked = ref.watch(clubLocalProvider.select((s) => s.liked));
@@ -65,7 +67,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     final count = posts.value?.length ?? 0;
 
     Widget card(ThreadPost p, {bool reply = false}) => p.deleted
-        ? DeletedPostCard(key: ValueKey(p.id))
+        ? DeletedPostCard(key: ValueKey(p.id), removed: p.removed)
         : PostCard(
           key: ValueKey(p.id),
           post: p,
@@ -79,8 +81,10 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
 
     return DetailScaffold(
       onRefresh: _refresh,
-      bottomBarHeight: thread.canPost ? (_replyTo == null ? 92 : 124) : 52,
-      bottomBar: thread.canPost
+      bottomBarHeight: thread.canPost && suspended == null ? (_replyTo == null ? 92 : 124) : 52,
+      bottomBar: suspended != null && thread.canPost
+          ? _LockedBar(text: suspended, icon: Icons.pause_circle_outline_rounded)
+          : thread.canPost
           ? Composer(
               thread: thread,
               replyTo: _replyTo,
@@ -356,7 +360,10 @@ class PostCard extends ConsumerWidget {
 /// What's left of a deleted post that others replied to: no author, no
 /// likes, no menu. Its replies stay underneath.
 class DeletedPostCard extends StatelessWidget {
-  const DeletedPostCard({super.key});
+  const DeletedPostCard({super.key, this.removed = false});
+
+  /// Removed by a moderator rather than deleted by its author.
+  final bool removed;
 
   @override
   Widget build(BuildContext context) {
@@ -372,7 +379,7 @@ class DeletedPostCard extends StatelessWidget {
           ExcludeSemantics(child: Icon(Icons.remove_circle_outline_rounded, size: 18, color: c.textSubtle)),
           const SizedBox(width: 8),
           Text(
-            'This post was deleted',
+            removed ? 'Removed by a moderator' : 'This post was deleted',
             style: AppText.body(size: 14, color: c.textSecondary).copyWith(fontStyle: FontStyle.italic),
           ),
         ],
@@ -433,7 +440,10 @@ class LikeButton extends StatelessWidget {
 }
 
 class _LockedBar extends StatelessWidget {
-  const _LockedBar();
+  const _LockedBar({this.text = 'This thread is locked', this.icon = Icons.lock_outline_rounded});
+
+  final String text;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -444,9 +454,9 @@ class _LockedBar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.lock_outline_rounded, size: 18, color: c.textSecondary),
+            Icon(icon, size: 18, color: c.textSecondary),
             const SizedBox(width: 8),
-            Text('This thread is locked', style: AppText.body(size: 14, color: c.textSecondary)),
+            Flexible(child: Text(text, style: AppText.body(size: 14, color: c.textSecondary))),
           ],
         ),
       ),

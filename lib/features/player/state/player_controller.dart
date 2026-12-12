@@ -147,7 +147,7 @@ class PlayerController extends Notifier<PlayerState> {
   }
 
   void _maybeCount(Playable track, VoiceStatus s) {
-    if (s.loading) return;
+    if (s.loading || !track.counts) return;
     final d = state.duration;
     if (!_counted) {
       final far = d != null && d > Duration.zero && s.position.inMilliseconds >= d.inMilliseconds * countedAt;
@@ -179,7 +179,7 @@ class PlayerController extends Notifier<PlayerState> {
 
   Future<void> _saveNow() async {
     final track = state.track;
-    if (track == null || state.status.loading) return;
+    if (track == null || state.status.loading || !track.counts) return;
     _lastSaved = state.status.position;
     await _resume.save(track.key, state.status.position, duration: state.duration);
   }

@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../admin/state/admin_controller.dart';
+import '../../../core/format.dart';
+
 import '../../../core/storage/prefs.dart';
 import '../../auth/data/session.dart';
 import '../../player/state/sleep_timer_controller.dart' show clockProvider;
@@ -112,6 +115,8 @@ class ClubLocalController extends Notifier<ClubLocal> {
   /// top-level post). Returns an error message, or null when posted.
   Future<String?> post(ClubThread thread, String body, {ThreadPost? replyTo, bool spoiler = false}) async {
     if (!thread.canPost) return 'This thread is locked.';
+    final suspended = suspensionOf(ref, _me.id);
+    if (suspended != null) return suspended;
     final error = ClubRules.postError(body);
     if (error != null) return error;
     final now = _now;
@@ -194,3 +199,21 @@ class ClubLocalController extends Notifier<ClubLocal> {
 }
 
 final clubLocalProvider = NotifierProvider<ClubLocalController, ClubLocal>(ClubLocalController.new);
+
+/// Why [memberId] can't post right now, or null. Suspended members can
+/// still read, like and vote.
+String? suspensionOf(Ref ref, String memberId) {
+  final now = ref.read(clockProvider)();
+  final admin = ref.read(adminProvider);
+  if (!admin.isSuspended(memberId, now)) return null;
+  final until = admin.suspended[memberId];
+  return until == null
+      ? 'Your account can\'t post in the book club.'
+      : 'Your account can\'t post until ${Format.shortDate(until)}.';
+}
+
+/// The signed-in member's suspension message, or null when they can post.
+final mySuspensionProvider = Provider<String?>((ref) {
+  ref.watch(adminProvider);
+  return suspensionOf(ref, ref.watch(clubMeProvider).id);
+});
